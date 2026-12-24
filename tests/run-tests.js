@@ -1372,6 +1372,15 @@ test('30. D3: package.json, sw.js ve index.html tüm ?v= sürüm numaraları eş
 });
 
 /* ============================================================
+   31. D4: Maskot 360px ekranda içeriğin ve alt menünün üstüne binmemeli
+   ============================================================ */
+test('31. D4: 360px/<=420px mobil ekranlarda maskot alt menünün üstünde güvenli boşlukta olmalı ve içerik alt boşluğu yeterli olmalı', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  ok(css.includes('@media (max-width: 420px)') && css.includes('.shimeji-pet'), 'css/style.css içinde <=420px ekranlar için .shimeji-pet konum/boyut kuralı olmalı');
+  ok(css.includes('136px'), 'Dar mobil ekranlarda içeriğin maskot ve alt menünün altında kalmaması için #view/.page alt boşluğu (>=136px) olmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

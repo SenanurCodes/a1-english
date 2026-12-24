@@ -4597,3 +4597,17 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
   border-color: rgba(255, 255, 255, 0.28) !important;
   font-weight: 800;
 }
+
+/* D4: 360px / <=420px dar ekranlarda maskot alt menünün üstünde dursun ve içeriğin üzerine binmesin */
+@media (max-width: 420px) {
+  #view,
+  .page,
+  .lesson-end {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 136px) !important;
+  }
+  .shimeji-pet {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important;
+    width: 42px !important;
+    height: 42px !important;
+  }
+}
