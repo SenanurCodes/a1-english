@@ -1302,6 +1302,59 @@ test('28. D1: js/app.js içinde AIzaSyInitialTestKey_987654321 ve seedExistingKe
 });
 
 /* ============================================================
+   29. D2: Kayıt, giriş ve Google düğmelerinde çift tıklama engellenmeli
+   ============================================================ */
+test('29. D2: Auth modal kayıt, giriş ve Google butonları işlem sürerken çift tıklamayı engellemeli', async () => {
+  const { window, run } = createEnv();
+  run('state.onboarded = false;');
+  window.location.hash = '#/onboarding';
+  window.router();
+  await new Promise(r => setTimeout(r, 20));
+  window.document.getElementById('onboardAuthBtn').click();
+
+  let googleCalls = 0;
+  let regCalls = 0;
+  let loginCalls = 0;
+  run(`
+    let resolveG, resolveR, resolveL;
+    window.__d2 = { googleCalls: 0, regCalls: 0, loginCalls: 0, resolveG: null, resolveR: null, resolveL: null };
+    authService.signInWithGoogle = () => { window.__d2.googleCalls++; return new Promise(r => { window.__d2.resolveG = r; }); };
+    authService.registerWithEmail = () => { window.__d2.regCalls++; return new Promise(r => { window.__d2.resolveR = r; }); };
+    authService.signInWithEmail = () => { window.__d2.loginCalls++; return new Promise(r => { window.__d2.resolveL = r; }); };
+  `);
+
+  // Çift tıklama: Google
+  const gBtn = window.document.getElementById('modalGoogleBtn');
+  const pG1 = gBtn.onclick();
+  const pG2 = gBtn.onclick();
+  eq(run('window.__d2.googleCalls'), 1, 'Google butonuna çift tıklamada yalnızca 1 çağrı yapılmalı');
+  run('window.__d2.resolveG(null)');
+  await Promise.all([pG1, pG2]);
+
+  // Çift tıklama: Kayıt Ol
+  window.document.getElementById('modalNameIn').value = 'Test';
+  window.document.getElementById('modalEmailIn').value = 'd2@test.com';
+  window.document.getElementById('modalPassIn').value = '123456';
+  const rBtn = window.document.getElementById('modalEmailRegBtn');
+  const pR1 = rBtn.onclick();
+  const pR2 = rBtn.onclick();
+  eq(run('window.__d2.regCalls'), 1, 'Kayıt Ol butonuna çift tıklamada yalnızca 1 çağrı yapılmalı');
+  run('window.__d2.resolveR(null)');
+  await Promise.all([pR1, pR2]);
+
+  // Modal hâlâ açıkken Çift tıklama: Giriş Yap (yeni modal aç)
+  window.document.getElementById('onboardAuthBtn')?.click();
+  window.document.getElementById('modalEmailIn').value = 'd2@test.com';
+  window.document.getElementById('modalPassIn').value = '123456';
+  const lBtn = window.document.getElementById('modalEmailLoginBtn');
+  const pL1 = lBtn.onclick();
+  const pL2 = lBtn.onclick();
+  eq(run('window.__d2.loginCalls'), 1, 'Giriş Yap butonuna çift tıklamada yalnızca 1 çağrı yapılmalı');
+  run('window.__d2.resolveL(null)');
+  await Promise.all([pL1, pL2]);
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

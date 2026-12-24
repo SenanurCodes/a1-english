@@ -3968,7 +3968,15 @@ function openAuthModal() {
   if ($('#modalEmailIn')) $('#modalEmailIn').oninput = clearModalError;
   if ($('#modalPassIn')) $('#modalPassIn').oninput = clearModalError;
 
+  let authInFlight = false;
+  const setAuthButtonsDisabled = disabled => {
+    $$('#modalGoogleBtn, #modalEmailRegBtn, #modalEmailLoginBtn').forEach(b => { b.disabled = disabled; });
+  };
+
   $('#modalGoogleBtn').onclick = async () => {
+    if (authInFlight) return;
+    authInFlight = true;
+    setAuthButtonsDisabled(true);
     try {
       const u = await authService.signInWithGoogle();
       if (!u) return;
@@ -3983,10 +3991,14 @@ function openAuthModal() {
       }
     } catch (err) {
       showModalError(err.message);
+    } finally {
+      authInFlight = false;
+      setAuthButtonsDisabled(false);
     }
   };
 
   $('#modalEmailRegBtn').onclick = async () => {
+    if (authInFlight) return;
     clearModalError();
     const name = $('#modalNameIn').value.trim();
     const email = $('#modalEmailIn').value.trim();
@@ -3994,8 +4006,11 @@ function openAuthModal() {
     if (!name) return showModalError('Lütfen adını veya takma adını gir.', '#modalNameIn');
     if (!email) return showModalError('Lütfen e-posta adresini gir.', '#modalEmailIn');
     if (!pass) return showModalError('Lütfen şifreni gir.', '#modalPassIn');
+    authInFlight = true;
+    setAuthButtonsDisabled(true);
     try {
       const u = await authService.registerWithEmail(email, pass, name);
+      if (!u) return;
       if (u && u.displayName) state.name = u.displayName;
       saveState();
       toast(`🎉 Tebrikler! Hesabın oluşturuldu. Hoş geldin, ${u.displayName}!`);
@@ -4007,17 +4022,24 @@ function openAuthModal() {
       }
     } catch (err) {
       showModalError(err.message, '#modalEmailIn');
+    } finally {
+      authInFlight = false;
+      setAuthButtonsDisabled(false);
     }
   };
 
   $('#modalEmailLoginBtn').onclick = async () => {
+    if (authInFlight) return;
     clearModalError();
     const email = $('#modalEmailIn').value.trim();
     const pass = $('#modalPassIn').value.trim();
     if (!email) return showModalError('Lütfen e-posta adresini gir.', '#modalEmailIn');
     if (!pass) return showModalError('Lütfen şifreni gir.', '#modalPassIn');
+    authInFlight = true;
+    setAuthButtonsDisabled(true);
     try {
       const u = await authService.signInWithEmail(email, pass);
+      if (!u) return;
       if (u && u.displayName && (!state.name || state.name === 'Öğrenci')) state.name = u.displayName;
       saveState();
       toast(`Giriş yapıldı: ${u.displayName || u.email} ✅`);
@@ -4029,6 +4051,9 @@ function openAuthModal() {
       }
     } catch (err) {
       showModalError(err.message, '#modalEmailIn');
+    } finally {
+      authInFlight = false;
+      setAuthButtonsDisabled(false);
     }
   };
 }
