@@ -552,6 +552,14 @@
     "exTr": ""
   },
   {
+    "en": "fifty",
+    "tr": "elli",
+    "emoji": "50",
+    "level": "A1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "fifty-one",
     "tr": "elli bir",
     "emoji": "51",
@@ -1496,6 +1504,14 @@
     "exTr": ""
   },
   {
+    "en": "orange",
+    "tr": "portakal",
+    "emoji": "🍊",
+    "level": "A1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "tomato",
     "tr": "domates",
     "emoji": "🍅",
@@ -2072,6 +2088,14 @@
     "exTr": ""
   },
   {
+    "en": "chicken",
+    "tr": "tavuk",
+    "emoji": "🐔",
+    "level": "A1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "rabbit",
     "tr": "tavşan",
     "emoji": "🐰",
@@ -2131,6 +2155,14 @@
     "en": "duck",
     "tr": "ördek",
     "emoji": "🦆",
+    "level": "A1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "fish",
+    "tr": "balık",
+    "emoji": "🐠",
     "level": "A1",
     "exEn": "",
     "exTr": ""
@@ -2512,6 +2544,14 @@
     "exTr": ""
   },
   {
+    "en": "one hundred",
+    "tr": "yüz (100)",
+    "emoji": "💯",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "two hundred",
     "tr": "iki yüz (200)",
     "emoji": "2️⃣0️⃣0️⃣",
@@ -2816,6 +2856,14 @@
     "exTr": ""
   },
   {
+    "en": "airport",
+    "tr": "havalimanı",
+    "emoji": "✈️",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "luggage",
     "tr": "bagaj",
     "emoji": "🧳",
@@ -2883,6 +2931,14 @@
     "en": "security",
     "tr": "güvenlik kontrolü",
     "emoji": "👮",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "pilot",
+    "tr": "pilot",
+    "emoji": "👨‍✈️",
     "level": "A2",
     "exEn": "",
     "exTr": ""
@@ -3043,6 +3099,14 @@
     "en": "air conditioning",
     "tr": "klima",
     "emoji": "❄️",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "waiter",
+    "tr": "garson (erkek)",
+    "emoji": "🤵",
     "level": "A2",
     "exEn": "",
     "exTr": ""
@@ -3467,6 +3531,30 @@
     "en": "painkiller",
     "tr": "ağrı kesici",
     "emoji": "💉",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "dentist",
+    "tr": "diş hekimi",
+    "emoji": "🦷",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "doctor",
+    "tr": "doktor",
+    "emoji": "👩‍⚕️",
+    "level": "A2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "hospital",
+    "tr": "hastane",
+    "emoji": "🏥",
     "level": "A2",
     "exEn": "",
     "exTr": ""
@@ -4264,6 +4352,14 @@
     "exTr": ""
   },
   {
+    "en": "customs",
+    "tr": "gümrük",
+    "emoji": "🛃",
+    "level": "B1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "monument",
     "tr": "anıt / abide",
     "emoji": "🗿",
@@ -4512,6 +4608,14 @@
     "exTr": ""
   },
   {
+    "en": "generous",
+    "tr": "cömert / eli açık",
+    "emoji": "🎁",
+    "level": "B1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
     "en": "reliable",
     "tr": "güvenilir",
     "emoji": "🤝",
@@ -4555,6 +4659,14 @@
     "en": "humble",
     "tr": "alçakgönüllü / mütevazı",
     "emoji": "🌱",
+    "level": "B1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "creative",
+    "tr": "yaratıcı / üretken",
+    "emoji": "🎨",
     "level": "B1",
     "exEn": "",
     "exTr": ""
@@ -4659,6 +4771,22 @@
     "en": "prohibit",
     "tr": "yasaklamak / men etmek",
     "emoji": "🚫",
+    "level": "B1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "evidence",
+    "tr": "delil / ispat",
+    "emoji": "📁",
+    "level": "B1",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "security",
+    "tr": "güvenlik / emniyet",
+    "emoji": "👮",
     "level": "B1",
     "exEn": "",
     "exTr": ""
@@ -5595,6 +5723,14 @@
     "en": "articulate",
     "tr": "düşüncelerini akıcı ve net ifade etmek",
     "emoji": "🗣️",
+    "level": "B2",
+    "exEn": "",
+    "exTr": ""
+  },
+  {
+    "en": "credibility",
+    "tr": "inandırıcılık / güvenilirlik",
+    "emoji": "⭐",
     "level": "B2",
     "exEn": "",
     "exTr": ""

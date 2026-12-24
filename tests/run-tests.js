@@ -1381,6 +1381,21 @@ test('31. D4: 360px/<=420px mobil ekranlarda maskot alt menünün üstünde güv
 });
 
 /* ============================================================
+   32. D5: Widget kelime listesi (patilingo_words.json) ALL_WORDS ile birebir eşit olmalı
+   ============================================================ */
+test('32. D5: android-widget/res/raw/patilingo_words.json uygulamadaki ALL_WORDS ile eşitlenmeli', () => {
+  const { run } = createEnv();
+  const appWords = run('ALL_WORDS');
+  const widgetWords = JSON.parse(fs.readFileSync(path.join(ROOT, 'android-widget/res/raw/patilingo_words.json'), 'utf8'));
+  eq(widgetWords.length, appWords.length, 'Widget kelime sayısı ALL_WORDS ile birebir eşit olmalı');
+  for (let i = 0; i < appWords.length; i++) {
+    eq(widgetWords[i].en, appWords[i].en, 'Kelime ' + i + ' en alanı eşleşmeli');
+    eq(widgetWords[i].tr, appWords[i].tr, 'Kelime ' + i + ' tr alanı eşleşmeli');
+    eq(widgetWords[i].level, appWords[i].level || 'A1', 'Kelime ' + i + ' level alanı eşleşmeli');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

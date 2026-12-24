@@ -20,5 +20,5 @@
 | D1 | Düşük | `js/app.js`: test API anahtarını ve onu yükleyen kodu kaldır | YAPILDI | `f64ff66` | Test 28 (28/28, 51/51, 10/10) |
 | D2 | Düşük | `js/app.js`: kayıt, giriş ve Google düğmelerinde çift tıklamayı engelle | YAPILDI | `8e95c2f` | Test 29 (29/29, 51/51, 10/10) |
 | D3 | Düşük | Sürüm numaralarını eşitle; `js/core` modülleri kullanılıyor mu raporla, silme | YAPILDI | `f79f11e` | Test 30 (30/30, 51/51, 10/10) + `2.9.67` eşitlendi + `js/core` raporu hazır |
-| D4 | Düşük | Maskot 360px ekranda içeriğin ve alt menünün üstüne binmesin | YAPILDI | D4 commit | Test 31 (31/31, 51/51, 10/10) + elle doğrulama: 360px mobilde alt menü ve içerik kontrolü |
-| D5 | Düşük | Widget kelime listesini uygulamayla eşitle; boş örnek cümleleri uydurmadan raporla | BEKLİYOR | - | - |
+| D4 | Düşük | Maskot 360px ekranda içeriğin ve alt menünün üstüne binmesin | YAPILDI | `7984fc3` | Test 31 (31/31, 51/51, 10/10) + elle doğrulama: 360px mobilde alt menü ve içerik kontrolü |
+| D5 | Düşük | Widget kelime listesini uygulamayla eşitle; boş örnek cümleleri uydurmadan raporla | YAPILDI | D5 commit | Test 32 (32/32, 51/51, 10/10) + 719/719 kelime eşitlendi, 719/719 örnek cümle boş raporlandı |
