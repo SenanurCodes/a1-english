@@ -1113,6 +1113,16 @@ test('22. O3: Koyu temalarda .mh-btn ve .gwb-btn yüksek kontrastlı koyu tema k
 });
 
 /* ============================================================
+   23. O4: index.html eski "Gemini API anahtarı" ve "27 ünite" metinlerini içermemeli
+   ============================================================ */
+test('23. O4: index.html eski Gemini API anahtarı ve 27 ünite metinlerini içermemeli', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  ok(!/Gemini API anahtar/i.test(html), 'index.html içinde eski "Gemini API anahtarı" metni kalmamalı');
+  ok(!/27s*[Üü]nite/i.test(html), 'index.html içinde eski "27 ünite" metni kalmamalı');
+  ok(!html.includes('#/cards/u1'), 'index.html içinde geçersiz #/cards/u1 bağlantısı kalmamalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

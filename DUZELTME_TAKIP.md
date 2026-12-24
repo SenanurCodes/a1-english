@@ -11,8 +11,8 @@
 | K7 | Kritik | `privacy.html`: Firebase'e gönderilen verileri (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlat | YAPILDI | `2ecf4f5` | Test 19 (19/19, 51/51, 10/10) |
 | O1 | Orta | `js/app.js`: kilitli boss'lar URL ile açılamasın (A1, A2, B1, B2) | YAPILDI | `0e440dd` | Test 20 (20/20, 51/51, 10/10) |
 | O2 | Orta | `js/exercises.js`: "Dinleyemiyorum/Geç" doğru sayılsın, boss enerjisi düşmesin | YAPILDI | `460fb0b` | Test 21 (21/21, 51/51, 10/10) |
-| O3 | Orta | `css/style.css`: koyu temalarda ayar çarkı ve misafir bandındaki "Giriş Yap" okunur olsun | YAPILDI | O3 commit | Test 22 (22/22, 51/51, 10/10) + elle doğrulama: Cyber/Midnight temada üst ayar çarkı ve Giriş Yap |
-| O4 | Orta | `index.html`: eski "Gemini API anahtarı" ve "27 ünite" içeriğini kaldır | BEKLİYOR | - | - |
+| O3 | Orta | `css/style.css`: koyu temalarda ayar çarkı ve misafir bandındaki "Giriş Yap" okunur olsun | YAPILDI | `5b063f7` | Test 22 (22/22, 51/51, 10/10) + elle doğrulama: Cyber/Midnight temada üst ayar çarkı ve Giriş Yap |
+| O4 | Orta | `index.html`: eski "Gemini API anahtarı" ve "27 ünite" içeriğini kaldır | YAPILDI | O4 commit | Test 23 (23/23, 51/51, 10/10) |
 | O5 | Orta | Çıkışta ilerleme başka hesaba karışmasın: yerel veriyi hesap bazında ayır, veri silme | BEKLİYOR | - | - |
 | O6 | Orta | `js/storage.js` eşitleme kodu: A2, B1, B2 boss ve kilit alanlarını da taşı | BEKLİYOR | - | - |
 | O7 | Orta | `api/ai.js` & `js/ai.js`: proxy kötüye kullanım çözümü öner; günlük 5 sınırı analiz & alıştırmada sayılsın | BEKLİYOR | - | - |
