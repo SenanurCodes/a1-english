@@ -1183,6 +1183,31 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
   `);
   eq(run('state.xp'), 450, 'Alice tekrar giriş yapınca 450 XP verisi korunmuş olmalı');
   eq(run('state.units.greetings.done'), true, 'Alice ünite ilerlemesi korunmuş olmalı');
+
+  // Misafir ilerlemesi yeni hesaba taşınmalı (ve mevcut verili hesapta kullanıcıya sorulmalı)
+  {
+    const env2 = createEnv();
+    env2.run(`
+      state.onboarded = true;
+      state.name = 'MisafirDeneme';
+      state.xp = 180;
+      state.units = { greetings: { done: true, best: 90, attempts: 1, correct: 9, total: 10 } };
+      saveState();
+      // 1) Yeni hesaba ilk giriş -> misafir ilerlemesi taşınmalı
+      store.setAuth({ uid: 'uid_yeni', email: 'yeni@test.com', displayName: 'Yeni' }, false, 'email');
+    `);
+    eq(env2.run('state.xp'), 180, 'Misafir ilk kez yeni hesaba girince 180 XP taşınmalı');
+
+    // 2) Çıkış yap, misafir olarak 220 XP kazan, sonra 180 XP'li uid_yeni'ye gir -> confirm sorulmalı
+    await env2.runAsync('authService.logout()');
+    env2.run('state.xp = 220; state.units = { numbers: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } }; saveState();');
+    let asked = false;
+    env2.window.confirm = () => { asked = true; return true; }; // Birleştirmeyi onayla
+    env2.run('store.setAuth({ uid: "uid_yeni", email: "yeni@test.com", displayName: "Yeni" }, false, "email");');
+    eq(asked, true, 'Hesabın kendi verisi varken kullanıcıya birleştirme sorulmalı');
+    eq(env2.run('state.xp'), 220, 'Birleştirme onaylanınca en yüksek XP (220) korunmalı');
+    eq(env2.run('Boolean(state.units.greetings && state.units.numbers)'), true, 'Birleştirme sonrası her iki ünite de korunmalı');
+  }
 });
 
 /* ============================================================

@@ -335,8 +335,56 @@ class AppStore {
         }
       } catch (_) {}
 
+      const prevState = this._state;
+      const hasProgress = st => Boolean(st && ((st.xp || 0) > 0 || Object.keys(st.units || {}).length > 0));
       if (loadedNext) {
-        this._state = loadedNext;
+        if (prevAuth.isGuest && !safeIsGuest && hasProgress(prevState) && hasProgress(loadedNext)) {
+          const shouldMerge = typeof confirm === 'function'
+            ? confirm(`Bu hesabın kayıtlı ilerlemesi var (${loadedNext.xp || 0} XP). Misafir ilerlemeni (${prevState.xp || 0} XP) bu hesapla birleştirmek ister misin?\n\nTamam: İkisini birleştir\nİptal: Hesabın kendi verisini yükle (misafir verin silinmez)`)
+            : false;
+          if (shouldMerge) {
+            const mergedUnits = { ...(loadedNext.units || {}) };
+            for (const [uid, uval] of Object.entries(prevState.units || {})) {
+              if (!mergedUnits[uid]) mergedUnits[uid] = { ...uval };
+              else mergedUnits[uid] = {
+                ...mergedUnits[uid],
+                best: Math.max(mergedUnits[uid].best || 0, uval.best || 0),
+                done: Boolean(mergedUnits[uid].done || uval.done),
+                attempts: Math.max(mergedUnits[uid].attempts || 0, uval.attempts || 0),
+                correct: Math.max(mergedUnits[uid].correct || 0, uval.correct || 0),
+                total: Math.max(mergedUnits[uid].total || 0, uval.total || 0)
+              };
+            }
+            const mergedWords = { ...(loadedNext.words || {}) };
+            for (const [wk, wv] of Object.entries(prevState.words || {})) {
+              if (!mergedWords[wk]) mergedWords[wk] = { ...wv };
+              else mergedWords[wk] = {
+                ...mergedWords[wk],
+                box: Math.max(mergedWords[wk].box || 1, wv.box || 1),
+                right: Math.max(mergedWords[wk].right || 0, wv.right || 0),
+                wrong: Math.max(mergedWords[wk].wrong || 0, wv.wrong || 0)
+              };
+            }
+            this._state = {
+              ...loadedNext,
+              xp: Math.max(loadedNext.xp || 0, prevState.xp || 0),
+              unlockedUpTo: Math.max(loadedNext.unlockedUpTo || 0, prevState.unlockedUpTo || 0),
+              a1BossPassed: Boolean(loadedNext.a1BossPassed || prevState.a1BossPassed),
+              a2Unlocked: Boolean(loadedNext.a2Unlocked || prevState.a2Unlocked),
+              a2BossPassed: Boolean(loadedNext.a2BossPassed || prevState.a2BossPassed),
+              b1Unlocked: Boolean(loadedNext.b1Unlocked || prevState.b1Unlocked),
+              b1BossPassed: Boolean(loadedNext.b1BossPassed || prevState.b1BossPassed),
+              b2Unlocked: Boolean(loadedNext.b2Unlocked || prevState.b2Unlocked),
+              b2BossPassed: Boolean(loadedNext.b2BossPassed || prevState.b2BossPassed),
+              units: mergedUnits,
+              words: mergedWords
+            };
+          } else {
+            this._state = loadedNext;
+          }
+        } else {
+          this._state = loadedNext;
+        }
       } else if (!prevAuth.isGuest || safeIsGuest) {
         // Hesaptan çıkış (account -> guest) veya hesap değişimi (A -> B): önceki hesabın ilerlemesi taşınmaz
         const preservedSettings = this._state.settings ? { ...this._state.settings } : defaultState().settings;
