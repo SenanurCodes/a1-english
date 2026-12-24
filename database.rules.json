@@ -13,13 +13,21 @@
           ".validate": "newData.isString() && newData.val().length <= 32"
         },
         "streak": {
-          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 36500"
+          "count": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 36500"
+          },
+          "last": {
+            ".validate": "!newData.exists() || newData.val() == null || (newData.isString() && newData.val().length <= 20)"
+          }
         },
         "unitsDone": {
           ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
         },
         "mascot": {
           ".validate": "newData.isString() && newData.val().length <= 24"
+        },
+        "lastSync": {
+          ".validate": "newData.isNumber()"
         }
       }
     },
@@ -27,15 +35,27 @@
       "$roomId": {
         ".read": "auth != null && $roomId.matches(/^[a-zA-Z0-9_-]{3,40}$/)",
         ".write": "auth != null && $roomId.matches(/^[a-zA-Z0-9_-]{3,40}$/) && !data.exists()",
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
         "members": {
           "$memberId": {
             ".read": "auth != null",
-            ".write": "auth != null && $memberId.matches(/^[a-zA-Z0-9_-]{3,64}$/) && (!data.exists() || data.child('authUid').val() == auth.uid || $memberId == auth.uid)",
+            ".write": "auth != null && $memberId.matches(/^[a-zA-Z0-9_-]{3,64}$/) && ((!data.exists() && newData.child('authUid').val() == auth.uid) || (data.exists() && data.child('authUid').val() == auth.uid && (!newData.exists() || newData.child('authUid').val() == auth.uid)))",
+            "authUid": {
+              ".validate": "newData.isString() && newData.val() == auth.uid"
+            },
             "xp": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000000"
             },
             "name": {
               ".validate": "newData.isString() && newData.val().length <= 32"
+            },
+            "streak": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 36500"
+            },
+            "unitsDone": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
             }
           }
         }

@@ -1258,8 +1258,13 @@ test('27. O8: database.rules.json taslağı geçerli olmalı, varsayılan okuma/
   eq(parsed.rules['.read'], false, 'Kök .read varsayılan olarak false olmalı');
   eq(parsed.rules['.write'], false, 'Kök .write varsayılan olarak false olmalı');
   ok(parsed.rules.users && parsed.rules.users['$uid'], 'users/$uid kuralı tanımlı olmalı');
+  ok(parsed.rules.users['$uid'].streak && parsed.rules.users['$uid'].streak.count, 'users/$uid/streak nesne ({count, last}) olarak doğrulanmalı');
   ok(String(parsed.rules.users['$uid']['.write']).includes('auth.uid == $uid'), 'users/$uid yazma yetkisi sadece sahibine açık olmalı');
   ok(parsed.rules.leagues && parsed.rules.leagues['$roomId'], 'leagues/$roomId kuralı tanımlı olmalı');
+  ok(String(parsed.rules.leagues['$roomId'].members['$memberId']['.write']).includes("child('authUid').val() == auth.uid"), 'Lig üyesi sahipliği authUid == auth.uid ile korunmalı');
+  const { run } = createEnv();
+  const member = run('store.setAuth({ uid: "uid_o8_owner", email: "o8@test.com", displayName: "O8" }, false, "firebase"); return normalizeLeagueMember(myLeagueProfile(), true);');
+  eq(member.authUid, 'uid_o8_owner', 'normalizeLeagueMember(myLeagueProfile()) authUid alanını taşımalı');
 });
 
 /* ============================================================

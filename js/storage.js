@@ -1086,8 +1086,12 @@ function normalizeLeagueMember(m, isMe = false) {
   const cleanName = rawName.replace(/[<>]/g, '') || 'Öğrenci';
   const rawMascot = String(m.mascot || 'squirrel').replace(/[^a-z0-9_-]/gi, '').slice(0, 20);
 
+  const rawAuthUid = m.authUid || (isMe && state.auth && state.auth.user && state.auth.user.uid) || null;
+  const cleanAuthUid = rawAuthUid ? String(rawAuthUid).replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 128) : null;
+
   return {
     id: String(m.id || (isMe ? state.userId : 'u_' + Math.random().toString(36).slice(2, 7))).replace(/[^a-z0-9_@-]/gi, '').slice(0, 48),
+    ...(cleanAuthUid ? { authUid: cleanAuthUid } : {}),
     name: cleanName,
     xp,
     streak,
@@ -1154,6 +1158,7 @@ function myLeagueProfile() {
   const m = typeof mascotService !== 'undefined' ? mascotService.getActive() : { id: 'cat', name: 'Pamuk', icon: '🐱' };
   return {
     id: state.userId,
+    authUid: (state.auth && state.auth.user && state.auth.user.uid) ? String(state.auth.user.uid) : null,
     name: state.name || 'Öğrenci',
     mascot: m.id,
     mascotName: m.name,
