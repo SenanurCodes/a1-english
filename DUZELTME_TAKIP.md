@@ -13,11 +13,11 @@
 | O2 | Orta | `js/exercises.js`: "Dinleyemiyorum/Geç" nötr olsun, paydaya girmesin, boss enerjisi düşmesin ve yerine yeni soru gelsin | YAPILDI | `063d61f` | Test 21 (23/23, 51/51, 10/10) |
 | O3 | Orta | `css/style.css`: koyu temalarda ayar çarkı ve misafir bandındaki "Giriş Yap" okunur olsun | YAPILDI | `5b063f7` | Test 22 (22/22, 51/51, 10/10) + elle doğrulama: Cyber/Midnight temada üst ayar çarkı ve Giriş Yap |
 | O4 | Orta | `index.html`: eski "Gemini API anahtarı" ve "27 ünite" içeriğini kaldır | YAPILDI | `4466205` | Test 23 (23/23, 51/51, 10/10) |
-| O5 | Orta | Çıkışta ilerleme başka hesaba karışmasın: yerel veriyi hesap bazında ayır, veri silme | YAPILDI | `b173e53` | Test 24 (24/24, 51/51, 10/10) |
+| O5 | Orta | Çıkışta ilerleme başka hesaba karışmasın: yerel veriyi hesap bazında ayır, veri silme | YAPILDI | `b173e53`, `d413bde` | Test 24 (misafir taşıma + çakışmada kullanıcıya sorma, 27/27) |
 | O6 | Orta | `js/storage.js` eşitleme kodu: A2, B1, B2 boss ve kilit alanlarını da taşı | YAPILDI | `8abe5b1` | Test 25 (25/25, 51/51, 10/10) |
 | O7 | Orta | `api/ai.js` & `js/ai.js`: proxy kötüye kullanım çözümü öner; günlük 5 sınırı analiz & alıştırmada sayılsın | YAPILDI | `2078389` | Test 26 (26/26, 51/51, 10/10) + Origin koruması eklendi + dağıtık limit önerisi sunuldu |
-| O8 | Orta | `users` ve `leagues` için `database.rules.json` taslağı yaz (yayınlama, göster) | YAPILDI | O8 commit | Test 27 (27/27, 51/51, 10/10) + yayınlanmadı, taslak gösterildi |
-| D1 | Düşük | `js/app.js`: test API anahtarını ve onu yükleyen kodu kaldır | BEKLİYOR | - | - |
+| O8 | Orta | `users` ve `leagues` için `database.rules.json` taslağı yaz (yayınlama, göster) | YAPILDI (Emulator: YAPILAMADI - firebase CLI kurulu değil) | `d5d57fc`, `adceedc` | Test 27 (`streak` nesnesi + `authUid` sahipliği, yayınlanmadı) |
+| D1 | Düşük | `js/app.js`: test API anahtarını ve onu yükleyen kodu kaldır | YAPILDI | D1 commit | Test 28 (28/28, 51/51, 10/10) |
 | D2 | Düşük | `js/app.js`: kayıt, giriş ve Google düğmelerinde çift tıklamayı engelle | BEKLİYOR | - | - |
 | D3 | Düşük | Sürüm numaralarını eşitle; `js/core` modülleri kullanılıyor mu raporla, silme | BEKLİYOR | - | - |
 | D4 | Düşük | Maskot 360px ekranda içeriğin ve alt menünün üstüne binmesin | BEKLİYOR | - | - |

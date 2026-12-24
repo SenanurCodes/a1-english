@@ -1293,6 +1293,15 @@ test('27. O8: database.rules.json taslağı geçerli olmalı, varsayılan okuma/
 });
 
 /* ============================================================
+   28. D1: js/app.js içinde test API anahtarı ve ?seed yükleme kodu bulunmamalı
+   ============================================================ */
+test('28. D1: js/app.js içinde AIzaSyInitialTestKey_987654321 ve seedExistingKeyBtn kalmamalı', () => {
+  const appSrc = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  ok(!appSrc.includes('AIzaSyInitialTestKey_987654321'), 'js/app.js içinde test API anahtarı bulunmamalı');
+  ok(!appSrc.includes('seedExistingKeyBtn'), 'js/app.js içinde seedExistingKeyBtn kodu bulunmamalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

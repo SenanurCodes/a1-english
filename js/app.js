@@ -3077,13 +3077,6 @@ function maskKey(k) {
 }
 
 function screenAI() {
-  const searchStr = location.search || (location.hash.includes('?') ? '?' + location.hash.split('?')[1] : '');
-  const urlParams = new URLSearchParams(searchStr);
-  if ((urlParams.has('seed') || urlParams.has('update') || urlParams.has('edit') || location.hash.includes('update') || location.hash.includes('edit')) && !hasAI()) {
-    state.settings.apiKey = 'AIzaSyInitialTestKey_987654321';
-    saveState();
-  }
-
   if (!hasAI()) {
     const curModel = state?.settings?.model || 'gemini-3.5-flash-lite';
     view().innerHTML = `
@@ -3115,16 +3108,6 @@ function screenAI() {
           <p class="muted small" style="margin-top:12px;">🔒 Anahtarın sadece kendi cihazında saklanır, sunucularımıza gönderilmez.</p>
         </div>
       </div>`;
-
-    const seedBtn = $('#seedExistingKeyBtn');
-    if (seedBtn) {
-      seedBtn.onclick = () => {
-        state.settings.apiKey = 'AIzaSyInitialTestKey_987654321';
-        saveState();
-        toast('Örnek anahtar yüklendi! Şimdi güncelleyebilirsiniz.');
-        screenAI();
-      };
-    }
 
     const submitKey = () => {
       const k = ($('#keyIn')?.value || '').trim();
