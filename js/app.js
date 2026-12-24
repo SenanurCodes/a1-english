@@ -2318,7 +2318,27 @@ function screenLearn() {
 /* ============================================================
    A1 Seviye Final Sınavı (A1 Boss Test)
    ============================================================ */
+function canEnterBoss(level) {
+  const lvlUnits = UNITS.filter(u => (u.level || 'A1') === level);
+  const allDone = lvlUnits.length > 0 && lvlUnits.every(u => unitStats(u.id).done);
+  if (level === 'A1') return Boolean(state.a1BossPassed || allDone);
+  if (level === 'A2') return Boolean(state.a2BossPassed || (state.a2Unlocked && allDone));
+  if (level === 'B1') return Boolean(state.b1BossPassed || (state.b1Unlocked && allDone));
+  if (level === 'B2') return Boolean(state.b2BossPassed || (state.b2Unlocked && allDone));
+  return false;
+}
+
+function guardBossAccess(level) {
+  if (canEnterBoss(level)) return true;
+  if (typeof toast === 'function') toast(`🔒 ${level} Final Sınavı henüz kilitli! Önce tüm ${level} ünitelerini tamamla.`);
+  currentLearnWorld = level;
+  location.hash = '#/learn';
+  screenLearn();
+  return false;
+}
+
 function screenA1Boss() {
+  if (!guardBossAccess('A1')) return;
   const start = () => runLesson({
     title: '✈️ A1 Dünya Kapısı: Londra\'ya İlk Adım',
     questions: buildA1BossTest(),
@@ -2355,6 +2375,7 @@ function screenA1Boss() {
    A2 Dünya Kapısı Finali (5 Mühür + Yoldaş Enerjisi)
    ============================================================ */
 function screenA2Boss() {
+  if (!guardBossAccess('A2')) return;
   const start = () => runLesson({
     title: '🏨 A2 Dünya Kapısı: Şehirde 1 Gün',
     questions: buildA2BossTest(),
@@ -2391,6 +2412,7 @@ function screenA2Boss() {
    B1 Dünya Kapısı Finali (5 Mühür + Yoldaş Enerjisi)
    ============================================================ */
 function screenB1Boss() {
+  if (!guardBossAccess('B1')) return;
   const start = () => runLesson({
     title: '💼 B1 Dünya Kapısı: Uluslararası Mülakat',
     questions: buildB1BossTest(),
@@ -2427,6 +2449,7 @@ function screenB1Boss() {
    B2 Zirve Kapısı Büyük Finali (5 Mühür + Yoldaş Enerjisi)
    ============================================================ */
 function screenB2Boss() {
+  if (!guardBossAccess('B2')) return;
   const start = () => runLesson({
     title: '🎤 B2 Zirve Kapısı: Büyük Sahne',
     questions: buildB2BossTest(),

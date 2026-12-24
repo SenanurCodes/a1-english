@@ -7,9 +7,9 @@
 | K3 | Kritik | Hesap silmede önce re-auth, sonra bulut verisi, sonra hesap; hata olursa yerel veriyi silme | YAPILDI | `51d5eff` | Test 16 (16/16, 51/51, 10/10) |
 | K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | YAPILDI | `f8c6b8c` | Test 17 (17/17, 51/51, 10/10) |
 | K5 | Kritik | `widget_patilingo_word.xml`: `<View>` yerine boş `<TextView>` kullan | YAPILDI | `21af94e` | Test 18 (18/18, 51/51, 10/10) |
-| K6 | Kritik | `.well-known/assetlinks.json` + Android hedef API 36 (paket adı & SHA-256 kullanıcıdan istenecek) | BENDEN BİLGİ BEKLİYOR | - | Kural 6 gereği uydurulmadı; kesin Android paket adı ve Play App Signing / keystore SHA-256 parmak izi bekleniyor (hedef API 36 hazır) |
-| K7 | Kritik | `privacy.html`: Firebase'e gönderilen verileri (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlat | YAPILDI | K7 commit | Test 19 (19/19, 51/51, 10/10) |
-| O1 | Orta | `js/app.js`: kilitli boss'lar URL ile açılamasın (A1, A2, B1, B2) | BEKLİYOR | - | - |
+| K6 | Kritik | `.well-known/assetlinks.json` + Android hedef API 36 (paket adı & SHA-256 kullanıcıdan istenecek) | BENDEN BİLGİ BEKLİYOR | - | Paket adı alındı: `io.github.senanurcodes.patilingo` (hedef API 36); SHA-256 parmak izi bekleniyor |
+| K7 | Kritik | `privacy.html`: Firebase'e gönderilen verileri (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlat | YAPILDI | `2ecf4f5` | Test 19 (19/19, 51/51, 10/10) |
+| O1 | Orta | `js/app.js`: kilitli boss'lar URL ile açılamasın (A1, A2, B1, B2) | YAPILDI | O1 commit | Test 20 (20/20, 51/51, 10/10) |
 | O2 | Orta | `js/exercises.js`: "Dinleyemiyorum/Geç" doğru sayılsın, boss enerjisi düşmesin | BEKLİYOR | - | - |
 | O3 | Orta | `css/style.css`: koyu temalarda ayar çarkı ve misafir bandındaki "Giriş Yap" okunur olsun | BEKLİYOR | - | - |
 | O4 | Orta | `index.html`: eski "Gemini API anahtarı" ve "27 ünite" içeriğini kaldır | BEKLİYOR | - | - |

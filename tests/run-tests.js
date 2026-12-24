@@ -1039,6 +1039,21 @@ test('19. K7: privacy.html Firebase verilerini (ad, XP, seri, ünite sayısı, m
 });
 
 /* ============================================================
+   20. O1: Kilitli Boss sınavları URL ile açılamamalı (A1, A2, B1, B2)
+   ============================================================ */
+test('20. O1: Kilitli A1, A2, B1, B2 boss rotaları URL ile doğrudan açılamamalı', () => {
+  const { window, run } = createEnv();
+  run('state.onboarded = true; state.name = "BossTest"; state.units = {}; state.a1BossPassed = false; state.a2Unlocked = false; state.b1Unlocked = false; state.b2Unlocked = false;');
+  for (const r of ['boss-a1', 'boss-a2', 'boss-b1', 'boss-b2']) {
+    window.location.hash = '#/' + r;
+    window.router();
+    const html = window.document.getElementById('view').innerHTML;
+    ok(!html.includes('bossGateHudWrap'), r + ' kilitliyken boss sınavı başlamamalı');
+    eq(window.location.hash, '#/learn', r + ' kilitliyken #/learn rotasına yönlendirmeli');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
