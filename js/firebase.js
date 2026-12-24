@@ -59,7 +59,7 @@ class AuthService {
             }, false, user.providerData?.[0]?.providerId || 'firebase');
           } else {
             // Çıkış yapıldıysa misafir moduna al
-            if (!this.store.state.auth.isGuest) {
+            if (!this.store.state.auth.isGuest && this.store.state.auth.provider !== 'email') {
               this.store.setAuth(null, true, 'guest');
             }
           }

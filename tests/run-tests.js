@@ -983,6 +983,42 @@ test('16. K3: Hesap silme önce re-auth, sonra bulut, sonra hesap silmeli; hata 
 });
 
 /* ============================================================
+   17. K4: Yerel e-posta oturumu (provider: 'email') yenilemede misafire düşmemeli
+   ============================================================ */
+test('17. K4: Firebase onAuthStateChanged(null) yerel email oturumunu misafire düşürmemeli', () => {
+  const { run } = createEnv({
+    localStorage: {
+      a1english_v1: JSON.stringify({
+        schemaVersion: 1,
+        onboarded: true,
+        name: 'YerelUye',
+        auth: {
+          isGuest: false,
+          provider: 'email',
+          user: { uid: 'u_local_1', email: 'yerel@test.com', displayName: 'YerelUye' }
+        }
+      })
+    }
+  });
+  run(`
+    let authCb = null;
+    window.firebase = {
+      apps: [],
+      initializeApp: () => { window.firebase.apps.push({}); },
+      auth: Object.assign(
+        () => ({ onAuthStateChanged: (cb) => { authCb = cb; } }),
+        { GoogleAuthProvider: function() {} }
+      )
+    };
+    authService._init();
+    if (authCb) authCb(null);
+  `);
+  eq(run('state.auth.isGuest'), false, 'Yerel email oturumu isGuest=false olarak korunmalı');
+  eq(run('state.auth.provider'), 'email', 'Provider email olarak korunmalı');
+  eq(run('state.auth.user.email'), 'yerel@test.com', 'Kullanıcı e-postası silinmemeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

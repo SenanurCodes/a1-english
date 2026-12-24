@@ -4,8 +4,8 @@
 |---|---|---|---|---|---|
 | K1 | Kritik | Gemini modellerini resmi listeden güncelle, proxy 404 mesajını düzelt, gerçek istekle doğrula | YAPILDI | `9c7cae1` | Test 14 + Canlı `POST https://patilingo.vercel.app/api/ai` HTTP 200 (`gemini-3.5-flash-lite`) |
 | K2 | Kritik | `js/storage.js`: seviye testiyle açılan üniteler yenilemede kilitlenmesin (`state.placement.reach`) | YAPILDI | `c399a5a` | Test 15 (15/15, 51/51, 10/10) |
-| K3 | Kritik | Hesap silmede önce re-auth, sonra bulut verisi, sonra hesap; hata olursa yerel veriyi silme | YAPILDI | K3 commit | Test 16 (16/16, 51/51, 10/10) |
-| K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | BEKLİYOR | - | - |
+| K3 | Kritik | Hesap silmede önce re-auth, sonra bulut verisi, sonra hesap; hata olursa yerel veriyi silme | YAPILDI | `51d5eff` | Test 16 (16/16, 51/51, 10/10) |
+| K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | YAPILDI | K4 commit | Test 17 (17/17, 51/51, 10/10) |
 | K5 | Kritik | `widget_patilingo_word.xml`: `<View>` yerine boş `<TextView>` kullan | BEKLİYOR | - | - |
 | K6 | Kritik | `.well-known/assetlinks.json` + Android hedef API 36 (paket adı & SHA-256 kullanıcıdan istenecek) | BEKLİYOR | - | - |
 | K7 | Kritik | `privacy.html`: Firebase'e gönderilen verileri (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlat | BEKLİYOR | - | - |
