@@ -105,59 +105,34 @@ function activatePatiLingoPro(planType = 'monthly') {
 function openProUpgradeModal(reasonText = '') {
   if (typeof openModal !== 'function') return;
   const quota = getAiQuotaStatus();
-  let selectedPlan = 'yearly';
+  const safeReason = reasonText && typeof esc === 'function' ? esc(reasonText) : '';
 
   openModal(`
     <div class="pro-modal-wrap">
       <div class="pro-crown-badge">👑</div>
-      <h2 style="margin:0 0 6px;font-size:1.45rem;">PatiLingo Pro'ya Geç</h2>
+      <h2 style="margin:0 0 6px;font-size:1.45rem;">PatiLingo Pro · Çok Yakında</h2>
       <p class="muted small" style="margin:0 0 12px;">
-        ${reasonText ? reasonText : `Günlük ücretsiz <b>${quota.limit} AI mesaj</b> sınırını kaldır; sınırsız yapay zeka koçluğu, seri koruma ve akıllı tekrar ile hızlan!`}
+        ${safeReason ? safeReason : `Günlük ücretsiz <b>${quota.limit} AI mesaj</b> hakkın her gece yenilenir. Sınırsız yapay zeka koçluğu ve ileri seviye araçlar Google Play üzerinden çok yakında açılacak!`}
       </p>
 
       <ul class="pro-feature-list">
-        <li><span>🤖</span> <span><b>Sınırsız AI Öğretmen &amp; Rol Yapma:</b> Günlük 5 mesaj sınırı olmadan 7/24 sohbet ve gerçek hayat diyalogları</span></li>
+        <li><span>🤖</span> <span><b>Sınırsız AI Öğretmen &amp; Rol Yapma:</b> Günlük ${quota.limit} mesaj sınırı olmadan 7/24 sohbet ve gerçek hayat diyalogları</span></li>
         <li><span>🎯</span> <span><b>Hatalardan Özel AI Ders &amp; Analiz:</b> Yanlış yaptığın kelimelerden anında kişiye özel test üretimi</span></li>
         <li><span>🧊</span> <span><b>Seri Koruma (Streak Freeze):</b> Gün kaçırsan bile öğrenme serin sıfırlanmaz</span></li>
         <li><span>📱</span> <span><b>Akıllı Widget &amp; C1–C2 Erken Erişim:</b> Zorlandığın kelimelere odaklı ana ekran kartı + ileri seviyelere ilk erişim</span></li>
       </ul>
 
-      <div class="pro-plan-grid" id="proPlanGrid">
-        <div class="pro-plan-card" data-plan="monthly">
-          <div class="muted small" style="font-weight:700;">Aylık Paket</div>
-          <div style="font-size:1.25rem;font-weight:900;margin:4px 0;">₺89,99</div>
-          <div class="muted small">İstediğin zaman iptal et</div>
-        </div>
-        <div class="pro-plan-card selected" data-plan="yearly">
-          <span class="pro-plan-tag">%45 İNDİRİM</span>
-          <div class="muted small" style="font-weight:700;">Yıllık Paket</div>
-          <div style="font-size:1.25rem;font-weight:900;margin:4px 0;">₺599,99</div>
-          <div class="muted small">Aylık sadece ₺49,99'a gelir</div>
-        </div>
+      <div class="card" style="margin:10px 0 14px;padding:12px;text-align:center;background:color-mix(in srgb, var(--primary) 8%, var(--card-bg, #fff));">
+        <div style="font-weight:800;font-size:0.95rem;">🎉 Şu An Ücretsiz Erken Erişimdesin!</div>
+        <div class="muted small" style="margin-top:4px;">97 ünite (A1–B2), 702 kelime, tüm oyunlar ve günde ${quota.limit} ücretsiz AI mesajı tamamen ücretsiz.</div>
       </div>
 
-      <button type="button" class="btn btn-primary" id="confirmProPurchaseBtn" style="width:100%;padding:13px 18px;font-size:1rem;background:linear-gradient(135deg,#F59E0B,#EC4899);border:none;color:#fff;">
-        👑 7 Gün Ücretsiz Dene
-      </button>
-      <button type="button" class="btn btn-ghost sm" id="cancelProModalBtn" style="width:100%;margin-top:8px;">
-        Ücretsiz Devam Et (Günde ${quota.limit} Mesaj)
+      <button type="button" class="btn btn-primary" id="cancelProModalBtn" style="width:100%;padding:12px 18px;font-size:0.98rem;">
+        Harika, Ücretsiz Devam Et 🚀
       </button>
     </div>
   `);
 
-  const cards = document.querySelectorAll('#proPlanGrid .pro-plan-card');
-  cards.forEach(card => {
-    card.onclick = () => {
-      cards.forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      selectedPlan = card.getAttribute('data-plan') || 'monthly';
-    };
-  });
-
-  const buyBtn = document.getElementById('confirmProPurchaseBtn');
-  if (buyBtn) {
-    buyBtn.onclick = () => activatePatiLingoPro(selectedPlan);
-  }
   const cancelBtn = document.getElementById('cancelProModalBtn');
   if (cancelBtn) {
     cancelBtn.onclick = () => closeModal();
@@ -264,6 +239,9 @@ async function gemini({ system, contents, json = false, temperature = 0.8 }) {
           throw new AIError('RATE_LIMIT', 'Google Gemini ücretsiz kullanım sınırına ulaşıldı. Biraz bekleyip tekrar dene.', err);
         }
         if (res.status === 400 || res.status === 403) {
+          if (useProxy) {
+            throw new AIError('BAD_KEY', 'Sunny AI servisi şu an geçici olarak yanıt veremedi. Lütfen biraz sonra tekrar dene.', err);
+          }
           let userMsg = msg;
           if (msg.toLowerCase().includes('api key not valid') || msg.includes('API_KEY_INVALID')) {
             userMsg = 'API key not valid (Google Gemini anahtarı geçersiz. Lütfen aistudio.google.com/apikey adresinden aldığınız AIzaSy... anahtarını girdiğinizden emin olun)';
@@ -272,7 +250,7 @@ async function gemini({ system, contents, json = false, temperature = 0.8 }) {
         }
         throw new AIError('UNKNOWN', msg, err);
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
       if (!text) {
         throw new AIError('EMPTY_RESPONSE', 'Yapay zekadan boş yanıt geldi.');
@@ -374,7 +352,8 @@ ${JSON.stringify(summary)}`;
   catch (e) { throw new Error('Yapay zekanın ürettiği alıştırma okunamadı, tekrar dene.'); }
   const questions = (data.questions || []).map(q => {
     if (q.t === 'mc' && q.q && Array.isArray(q.o) && q.o.includes(q.a)) {
-      return { kind: 'mc', prompt: q.q, options: shuffle(q.o), answer: q.a, explain: q.h, speakAfter: q.q.replace('___', q.a) };
+      const safePrompt = (typeof esc === 'function' ? esc(q.q) : q.q).replace('___', '<span class="blank">___</span>');
+      return { kind: 'mc', prompt: safePrompt, options: shuffle(q.o), answer: q.a, explain: q.h, speakAfter: q.q.replace('___', q.a) };
     }
     if (q.t === 'order' && q.s && q.tr) {
       const s = q.s.replace(/[.?!]/g, '').trim();
@@ -402,7 +381,7 @@ async function aiChat(userText) {
     if (typeof openProUpgradeModal === 'function') {
       openProUpgradeModal();
     }
-    throw new AIError('QUOTA_EXCEEDED', 'Günlük 15 ücretsiz AI mesaj hakkın doldu. Sınırsız pratik için PatiLingo Pro\'ya geçebilirsin! 👑');
+    throw new AIError('QUOTA_EXCEEDED', `Günlük ${AI_DAILY_FREE_LIMIT} ücretsiz AI mesaj hakkın doldu. Yarın yeni hakların otomatik yenilenecek! 👑`);
   }
 
   state.chat.push({ role: 'user', text: userText });
@@ -423,8 +402,7 @@ async function aiChat(userText) {
 
 /* ---------- Bağlantı testi ---------- */
 async function aiTest() {
-  const key = getApiKey();
-  if (!key) throw new AIError('NO_KEY', 'API anahtarı yok. Ayarlar sayfasından ekleyebilirsin.');
+  if (!hasAI()) throw new AIError('NO_KEY', 'AI bağlantısı henüz hazır değil.');
   return gemini({ contents: [{ role: 'user', parts: [{ text: 'Say "Hello! I am ready to help you learn English." in one line.' }] }], temperature: 0 });
 }
 

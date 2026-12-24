@@ -168,7 +168,7 @@
       <ul>
         <li><b>Öğrenme İlerlemesi ve Ayarlar:</b> Çözdüğünüz üniteler, kazandığınız XP puanları, günlük seri (streak), seçilen maskot ve tema ayarları doğrudan cihazınızın yerel depolama alanında (<code>localStorage</code>) saklanır. Bu veriler cihazınızdan dışarı aktarılmaz.</li>
         <li><b>İsteğe Bağlı Hesap Bilgileri:</b> İlerlemenizi farklı cihazlar arasında eşitlemek isterseniz oluşturduğunuz e-posta adresi ve şifreli kimlik bilgileriniz Firebase Authentication altyapısında güvenli biçimde tutulur. Misafir (Guest) modunda herhangi bir kişisel bilgi talep edilmez.</li>
-        <li><b>Yapay Zeka Etkileşimleri:</b> Eğer yapay zeka destekli alıştırmaları (Google Gemini) kullanırsanız, gönderdiğiniz soru ve alıştırma metinleri doğrudan Google Generative Language API sunucularına yanıt üretilmesi amacıyla güvenli bağlantı (HTTPS) üzerinden iletilir. Bu etkileşimler reklam profillemesi amacıyla kullanılmaz.</li>
+        <li><b>Yapay Zeka Etkileşimleri:</b> Yapay zeka destekli sohbet ve analiz özelliklerini kullandığınızda metinleriniz Vercel üzerinde çalışan güvenli sunucu arayüzümüz (<code>/api/ai</code>, kötüye kullanım koruması için geçici IP hız sınırlamalı) üzerinden Google Gemini API'ye yanıt üretilmesi amacıyla HTTPS ile iletilir. Mesajlarınız reklam veya profilleme amacıyla saklanmaz.</li>
       </ul>
 
       <h2>2. Cihaz İzinleri ve Kullanım Amaçları</h2>
@@ -184,7 +184,7 @@
       </div>
 
       <h2>3. Çocukların Gizliliği (COPPA &amp; GDPR-K Uyum Bildirimi)</h2>
-      <p>PatiLingo; öğrencilerden çalışan profesyonellere, kariyerinde İngilizceye ihtiyaç duyan yetişkinlerden dil meraklılarına kadar her yaştan kullanıcıya (13 yaş ve üzeri, 7'den 70'e tüm kitleye) yönelik olarak tasarlanmıştır. Yasal veri güvenliği standartları (COPPA, KVKK, GDPR) gereğince 13 yaşın altındaki çocuklara yönelik hedefli reklam veya kişisel veri toplama mekanizmaları içermez. Uygulama içerisinde konum takibi, üçüncü taraf izleme çerezleri veya ticari veri paylaşımı bulunmamaktadır.</p>
+      <p>PatiLingo; öğrenciler, çalışan profesyoneller ve İngilizce öğrenmek isteyen 13 yaş ve üzeri kullanıcılar için tasarlanmıştır. Yasal veri güvenliği standartları (COPPA, KVKK, GDPR) gereğince 13 yaşın altındaki çocuklara yönelik hedefli reklam veya kişisel veri toplama mekanizmaları içermez. Uygulama içerisinde konum takibi, üçüncü taraf izleme çerezleri veya ticari veri paylaşımı bulunmamaktadır.</p>
 
       <h2>4. Hesap ve Veri Silme Hakkı (Google Play Politikası)</h2>
       <p>Kullanıcılarımız diledikleri zaman tüm verilerini silme hakkına sahiptir:</p>
@@ -202,7 +202,7 @@
       <ul>
         <li><b>Google Firebase:</b> Güvenli kimlik doğrulama ve gerçek zamanlı lig odası eşitlemesi.</li>
         <li><b>Google Gemini API:</b> İsteğe bağlı yapay zeka ders içerikleri ve gramer analizi.</li>
-        <li><b>GitHub Pages:</b> Web uygulamasının ve PWA dosyalarının barındırılması.</li>
+        <li><b>Vercel (patilingo.vercel.app):</b> Web uygulamasının, PWA dosyalarının ve güvenli yapay zeka sunucu arayüzünün barındırılması.</li>
       </ul>
 
       <h2>6. Güvenlik</h2>
@@ -211,7 +211,7 @@
       <h2>7. İletişim ve Veri Sorumlusu</h2>
       <p>Gizlilik Politikası veya kişisel verilerinizle ilgili her türlü soru, geri bildirim veya silme talebiniz için bizimle doğrudan iletişime geçebilirsiniz:</p>
       <ul>
-        <li><b>Uygulama:</b> PatiLingo - A1 İngilizce</li>
+        <li><b>Uygulama:</b> PatiLingo - İngilizce Öğren (A1–B2)</li>
         <li><b>Geliştirici / Proje:</b> SenanurCodes</li>
         <li><b>GitHub Deposu:</b> <a href="https://github.com/SenanurCodes/a1-english" target="_blank" rel="noopener" style="color:var(--primary-light);">github.com/SenanurCodes/a1-english</a></li>
         <li><b>E-posta:</b> senanurcodes@gmail.com</li>

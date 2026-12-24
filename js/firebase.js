@@ -105,7 +105,7 @@ class AuthService {
         return null;
       }
       if (err.code === 'auth/unauthorized-domain') {
-        throw new Error('senanurcodes.github.io henüz Firebase Yetkili Alan Adı (Authorized Domain) olarak eklenmemiş.');
+        throw new Error(((typeof location !== 'undefined' && location.hostname) || 'patilingo.vercel.app') + ' henüz Firebase Yetkili Alan Adı (Authorized Domain) olarak eklenmemiş.');
       }
       if (err.code === 'auth/popup-blocked') {
         throw new Error('Açılır pencere tarayıcın tarafından engellendi. Lütfen açılır pencerelere izin ver.');
@@ -178,6 +178,9 @@ class AuthService {
     const passHash = await this._hashPassword(password, salt);
 
     const accs = this._getLocalAccounts();
+    if (accs[cleanEmail]) {
+      throw new Error('Bu e-posta adresi zaten kayıtlı. Lütfen giriş yap.');
+    }
     accs[cleanEmail] = {
       ...localUser,
       salt,

@@ -742,10 +742,10 @@ function saveState() {
   }
 }
 
-function resetState() {
+function resetState(clearSettings = false) {
   const settings = state.settings;
   const d = defaultState();
-  d.settings = settings;
+  if (!clearSettings) d.settings = settings;
   store._state = d;
   saveState();
 }
@@ -937,7 +937,7 @@ function classifyTurkishTrap(m = {}) {
 
   // 2. am / is / are + Yalın Fiil Fazlalığı ("I am agree", "She is go")
   if (/\b(am|is|are)\s+(agree|go|like|want|know|work|live|need|have|speak|drink|eat)\b/.test(given) ||
-      (/\\b(am|is|are)\\b/.test(given) && !/\\b(am|is|are)\\b/.test(correct) && correct.length > 0)) {
+      (/\b(am|is|are)\b/.test(given) && !/\\b(am|is|are)\\b/.test(correct) && correct.length > 0)) {
     return metaFor(
       'extra_be',
       '🪤 Gereksiz am/is/are Fazlalığı',

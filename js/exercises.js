@@ -172,7 +172,9 @@ function getSquirrelQuestionClue(q) {
   }
   if (q.kind === 'match' && Array.isArray(q.pairs) && q.pairs.length > 0) {
     const p = q.pairs[0];
-    return `Eşleştirme ipucu: <b>"${esc(p[0])}"</b> ifadesinin karşılığı <b>"${esc(p[1])}"</b>!`;
+    const leftTxt = Array.isArray(p) ? p[0] : p.left;
+    const rightTxt = Array.isArray(p) ? p[1] : p.right;
+    return `Eşleştirme ipucu: <b>"${esc(leftTxt)}"</b> ifadesinin karşılığı <b>"${esc(rightTxt)}"</b>!`;
   }
   const ans = String(q.answer || q.speak || '').trim();
   const promptText = stripTags(q.prompt || '');
@@ -364,7 +366,7 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
         <button class="btn btn-big ${ok ? 'btn-green' : 'btn-red'}" id="nextBtn">Devam →</button>
       </div>`;
     if (bossGate) {
-      if (ok || skipped) {
+      if (ok) {
         bossCorrectCount++;
         bossStreak++;
         if (bossStreak >= 3 && bossEnergy < bossMaxEnergy) {
@@ -568,11 +570,11 @@ const RENDERERS = {
       hintBox.style.display = 'block';
       warnBox.style.display = 'none';
       if (hintLevel === 1) {
-        hintBox.innerHTML = `💡 <b>İpucu 1:</b> Kelime "<b>${q.answer[0].toUpperCase()}</b>" harfiyle başlıyor (${q.answer.length} harf)`;
+        hintBox.innerHTML = `💡 <b>İpucu 1:</b> Kelime "<b>${esc(q.answer[0].toUpperCase())}</b>" harfiyle başlıyor (${q.answer.length} harf)`;
         inp.placeholder = q.answer[0] + ' ' + '_ '.repeat(q.answer.length - 1);
       } else if (hintLevel === 2) {
         const half = Math.ceil(q.answer.length / 2);
-        hintBox.innerHTML = `💡 <b>İpucu 2:</b> İlk harfleri: "<b>${q.answer.slice(0, half)}...</b>" (${q.answer.length} harf)`;
+        hintBox.innerHTML = `💡 <b>İpucu 2:</b> İlk harfleri: "<b>${esc(q.answer.slice(0, half))}...</b>" (${q.answer.length} harf)`;
         inp.placeholder = q.answer.slice(0, half) + ' ' + '_ '.repeat(q.answer.length - half);
       } else {
         hintBox.innerHTML = `💡 <b>İpucu 3:</b> Doğru cevap: "<b>${esc(q.answer)}</b>"`;

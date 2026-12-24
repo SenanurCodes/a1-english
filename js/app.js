@@ -3314,7 +3314,7 @@ function aiChatTab(el) {
       <div class="tag-list" id="starters">${['Hello! My name is ' + state.name, 'Let\'s talk about my family', 'I like food!', 'Ask me about my day', 'Bana hobilerimi anlatmayı öğret'].map(t => `<button class="tag" style="--c:#339AF0">${esc(t)}</button>`).join('')}</div>
       <div class="chat-input">
         <button class="speak-btn" id="voiceChatBtn" title="Mikrofonla Konuş" aria-label="Mikrofonla konuş" ${initQuota.locked ? 'disabled' : ''}>🎙️</button>
-        <input id="chatIn" class="text-input" placeholder="${initQuota.locked ? 'Günlük 15 mesaj limitin doldu — Pro ile sınırsız konuş 👑' : 'İngilizce yaz veya mikrofona bas...'}" autocomplete="off" ${initQuota.locked ? 'disabled' : ''} />
+        <input id="chatIn" class="text-input" placeholder="${initQuota.locked ? `Günlük ${initQuota.limit || 5} mesaj limitin doldu — yarın yenilenecek 👑` : 'İngilizce yaz veya mikrofona bas...'}" autocomplete="off" ${initQuota.locked ? 'disabled' : ''} />
         <button class="btn btn-primary" id="sendBtn" ${initQuota.locked ? 'disabled' : ''}>${initQuota.locked ? '🔒 Kilitli' : 'Gönder'}</button>
       </div>
       <div id="voiceChatStatus" class="muted small center" style="margin-top:4px;"></div>
@@ -3332,7 +3332,7 @@ function aiChatTab(el) {
     if (q.locked) {
       if (chatInEl) {
         chatInEl.disabled = true;
-        chatInEl.placeholder = 'Günlük 15 mesaj limitin doldu — Pro ile sınırsız konuş 👑';
+        chatInEl.placeholder = `Günlük ${q.limit || 5} mesaj limitin doldu — yarın yenilenecek 👑`;
       }
       if (sendBtnEl) {
         sendBtnEl.disabled = true;
@@ -3707,20 +3707,24 @@ function screenSettings() {
   };
   if ($('#deleteAccountBtn')) {
     $('#deleteAccountBtn').onclick = async () => {
+      const btn = $('#deleteAccountBtn');
+      if (btn && btn.disabled) return;
       const confirmed = confirm('DİKKAT: Hesabınız, tüm XP puanlarınız, seviye ilerlemeniz ve verileriniz kalıcı olarak silinecektir. Bu işlem geri alınamaz!\n\nSilmek istediğinizden emin misiniz?');
       if (!confirmed) return;
+      if (btn) btn.disabled = true;
       try {
         if (typeof authService !== 'undefined' && authService.deleteCurrentAccount) {
           await authService.deleteCurrentAccount();
         }
       } catch (err) {
+        if (btn) btn.disabled = false;
         if (err && err.code === 'auth/requires-recent-login') {
           toast('⚠️ Güvenlik gereği hesabınızı silmek için lütfen çıkış yapıp tekrar giriş yapın.');
           return;
         }
         console.warn('Auth deletion error:', err);
       }
-      resetState();
+      resetState(true);
       try { localStorage.clear(); } catch (_) {}
       toast('Hesabınız ve tüm verileriniz kalıcı olarak silindi. 👋');
       location.hash = '#/';
@@ -3832,7 +3836,7 @@ function openAuthModal() {
       </div>
       <div>
         <label class="lbl">Şifre</label>
-        <input type="password" id="modalPassIn" class="text-input" placeholder="En az 4 karakter" autocomplete="current-password" />
+        <input type="password" id="modalPassIn" class="text-input" placeholder="En az 6 karakter" autocomplete="current-password" />
       </div>
 
       <div id="modalAuthError" style="display:none;color:#ef4444;font-size:0.86rem;font-weight:700;background:rgba(239,68,68,0.12);padding:9px 12px;border-radius:10px;border-left:3px solid #ef4444;margin-top:2px;"></div>

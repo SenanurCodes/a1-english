@@ -4,7 +4,7 @@
    index.html'deki ?v= parametrelerini ve aşağıdaki listeyi birlikte günceller.
    ============================================================ */
 
-const APP_VERSION = '2.9.65';
+const APP_VERSION = '2.9.66';
 const CACHE_NAME = 'patilingo-cache-v' + APP_VERSION;
 
 const PRECACHE_ASSETS = [
@@ -17,18 +17,18 @@ const PRECACHE_ASSETS = [
   'icons/icon-512.png',
   'icons/icon-512-maskable.png',
   'icons/favicon.png',
-  'css/style.css?v=2.9.65',
-  'js/theme-init.js?v=2.9.65',
-  'js/data.js?v=2.9.65',
-  'js/logic.js?v=2.9.65',
-  'js/storage.js?v=2.9.65',
-  'js/firebase.js?v=2.9.65',
-  'js/icons.js?v=2.9.65',
-  'js/utils.js?v=2.9.65',
-  'js/ai.js?v=2.9.65',
-  'js/exercises.js?v=2.9.65',
-  'js/games.js?v=2.9.65',
-  'js/app.js?v=2.9.65'
+  'css/style.css?v=2.9.66',
+  'js/theme-init.js?v=2.9.66',
+  'js/data.js?v=2.9.66',
+  'js/logic.js?v=2.9.66',
+  'js/storage.js?v=2.9.66',
+  'js/firebase.js?v=2.9.66',
+  'js/icons.js?v=2.9.66',
+  'js/utils.js?v=2.9.66',
+  'js/ai.js?v=2.9.66',
+  'js/exercises.js?v=2.9.66',
+  'js/games.js?v=2.9.66',
+  'js/app.js?v=2.9.66'
 ];
 
 // Install: Core dosyaları önbelleğe al ve beklemeden anında aktif et
@@ -70,8 +70,8 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Sadece GET istekleri önbelleğe alınır
-  if (req.method !== 'GET') return;
+  // Sadece GET istekleri önbelleğe alınır; /api/ istekleri asla cachelenmez
+  if (req.method !== 'GET' || url.pathname.startsWith('/api/')) return;
 
   // Firebase, Gemini AI veya harici API isteklerini doğrudan ağa bırak
   if (url.hostname.includes('firebase') ||

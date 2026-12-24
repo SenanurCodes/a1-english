@@ -1,7 +1,7 @@
 {
-  "name": "PatiLingo - A1 İngilizce",
+  "name": "PatiLingo - İngilizce Öğren (A1–B2)",
   "short_name": "PatiLingo",
-  "description": "PatiLingo ile A1 seviye İngilizceyi rengarenk derslerle ve eğlenceli pratiklerle öğren.",
+  "description": "PatiLingo ile A1'den B2'ye İngilizceyi 97 ünite, oyunlar, maskot yoldaşlar ve yapay zeka öğretmenle öğren.",
   "start_url": "./",
   "scope": "./",
   "id": "./",

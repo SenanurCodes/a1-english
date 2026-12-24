@@ -1398,7 +1398,7 @@ async function handleSurvivalUserMessage(msg, q) {
   // AI veya Akıllı Rol Simülatörü Yanıtı
   let reply = '';
   try {
-    if (typeof gemini === 'function' && state.settings && state.settings.apiKey) {
+    if (typeof gemini === 'function' && (typeof hasAI === 'function' ? hasAI() : Boolean(state.settings && state.settings.apiKey))) {
       const prompt = `Sen ${q.officerRole} rolündesin (${q.location}). Bir Türk öğrenciyle konuşuyorsun. Öğrenci: "${msg}". Kısa, doğal ve 1-2 cümlelik İngilizce yanıt ver. A1 seviyesine uygun konuş.`;
       reply = await gemini({ system: prompt, contents: [{ parts: [{ text: msg }] }] });
     }
@@ -1431,6 +1431,7 @@ async function handleSurvivalUserMessage(msg, q) {
   renderSurvivalChat();
 
   if (allDone) {
+    const wasAlreadyDone = Boolean(state.survivalQuests[q.id]?.done);
     state.survivalQuests[q.id] = { done: true, completedAt: Date.now() };
     saveState();
     q.status = 'completed';
@@ -1441,7 +1442,7 @@ async function handleSurvivalUserMessage(msg, q) {
       el.setAttribute('data-status', 'completed');
     });
 
-    store.gainXP(50);
+    if (!wasAlreadyDone) store.gainXP(50);
     if (typeof sfx !== 'undefined' && sfx.good) sfx.good();
     const m = mascotService.getActive();
     if (typeof window.shimejiSay === 'function') {
