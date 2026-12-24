@@ -1,0 +1,24 @@
+# PatiLingo 20 Maddelik Düzeltme Takip Listesi
+
+| Madde | Kategori | Açıklama | Durum | Commit | Test / Kanıt |
+|---|---|---|---|---|---|
+| K1 | Kritik | Gemini modellerini resmi listeden güncelle, proxy 404 mesajını düzelt, gerçek istekle doğrula | YAPILDI (canlı istek doğrulanıyor) | pending | Test 14 (14/14, 51/51, 10/10) |
+| K2 | Kritik | `js/storage.js`: seviye testiyle açılan üniteler yenilemede kilitlenmesin (`state.placement.reach`) | BEKLİYOR | - | - |
+| K3 | Kritik | Hesap silmede önce re-auth, sonra bulut verisi, sonra hesap; hata olursa yerel veriyi silme | BEKLİYOR | - | - |
+| K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | BEKLİYOR | - | - |
+| K5 | Kritik | `widget_patilingo_word.xml`: `<View>` yerine boş `<TextView>` kullan | BEKLİYOR | - | - |
+| K6 | Kritik | `.well-known/assetlinks.json` + Android hedef API 36 (paket adı & SHA-256 kullanıcıdan istenecek) | BEKLİYOR | - | - |
+| K7 | Kritik | `privacy.html`: Firebase'e gönderilen verileri (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlat | BEKLİYOR | - | - |
+| O1 | Orta | `js/app.js`: kilitli boss'lar URL ile açılamasın (A1, A2, B1, B2) | BEKLİYOR | - | - |
+| O2 | Orta | `js/exercises.js`: "Dinleyemiyorum/Geç" doğru sayılsın, boss enerjisi düşmesin | BEKLİYOR | - | - |
+| O3 | Orta | `css/style.css`: koyu temalarda ayar çarkı ve misafir bandındaki "Giriş Yap" okunur olsun | BEKLİYOR | - | - |
+| O4 | Orta | `index.html`: eski "Gemini API anahtarı" ve "27 ünite" içeriğini kaldır | BEKLİYOR | - | - |
+| O5 | Orta | Çıkışta ilerleme başka hesaba karışmasın: yerel veriyi hesap bazında ayır, veri silme | BEKLİYOR | - | - |
+| O6 | Orta | `js/storage.js` eşitleme kodu: A2, B1, B2 boss ve kilit alanlarını da taşı | BEKLİYOR | - | - |
+| O7 | Orta | `api/ai.js` & `js/ai.js`: proxy kötüye kullanım çözümü öner; günlük 5 sınırı analiz & alıştırmada sayılsın | BEKLİYOR | - | - |
+| O8 | Orta | `users` ve `leagues` için `database.rules.json` taslağı yaz (yayınlama, göster) | BEKLİYOR | - | - |
+| D1 | Düşük | `js/app.js`: test API anahtarını ve onu yükleyen kodu kaldır | BEKLİYOR | - | - |
+| D2 | Düşük | `js/app.js`: kayıt, giriş ve Google düğmelerinde çift tıklamayı engelle | BEKLİYOR | - | - |
+| D3 | Düşük | Sürüm numaralarını eşitle; `js/core` modülleri kullanılıyor mu raporla, silme | BEKLİYOR | - | - |
+| D4 | Düşük | Maskot 360px ekranda içeriğin ve alt menünün üstüne binmesin | BEKLİYOR | - | - |
+| D5 | Düşük | Widget kelime listesini uygulamayla eşitle; boş örnek cümleleri uydurmadan raporla | BEKLİYOR | - | - |

@@ -877,6 +877,37 @@ test('13. Giriş Kapısı: 2 aşamalı karşılama, boş alan engeli, misafir s�
 });
 
 /* ============================================================
+   14. K1: Güncel Gemini modelleri ve Proxy 404 hata mesajı
+   ============================================================ */
+test('14. K1: Kapanmış 1.5/2.0 modelleri kaldırılmış olmalı ve Proxy 404 API anahtarı istememeli', async () => {
+  // 14.1 api/ai.js, js/ai.js, js/storage.js, js/app.js içinde kapanmış 1.5/2.0 modelleri olmamalı ve varsayılan 2.5-flash olmamalı
+  const apiAiSrc = fs.readFileSync(path.join(ROOT, 'api/ai.js'), 'utf8');
+  const jsAiSrc = fs.readFileSync(path.join(ROOT, 'js/ai.js'), 'utf8');
+  const storageSrc = fs.readFileSync(path.join(ROOT, 'js/storage.js'), 'utf8');
+  const appSrc = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+
+  for (const [fname, content] of [['api/ai.js', apiAiSrc], ['js/ai.js', jsAiSrc], ['js/storage.js', storageSrc], ['js/app.js', appSrc]]) {
+    ok(!/gemini-1.5-|gemini-2.0-/.test(content), fname + ' içinde kapanmış gemini-1.5 veya gemini-2.0 modeli kalmamalı');
+  }
+  ok(!/model:s*'gemini-2.5-flash'/.test(storageSrc), 'js/storage.js varsayılan modeli kapanmış gemini-2.5-flash olmamalı');
+  ok(apiAiSrc.includes('gemini-3.5-flash-lite'), 'api/ai.js resmi güncel model gemini-3.5-flash-lite içermeli');
+
+  // 14.2 Proxy 404 döndüğünde hata mesajında API anahtarı istenmemeli
+  const mockFetch404 = async () => new Response(JSON.stringify({ error: { message: 'Not Found' } }), { status: 404 });
+  const { run, runAsync } = createEnv({ fetch: mockFetch404 });
+  run('state.settings.apiKey = ""');
+  run('window.PATILINGO_AI_PROXY_URL = "/api/ai"');
+  let errMsg = '';
+  try {
+    await runAsync('gemini({ contents: [{ role: "user", parts: [{ text: "hi" }] }] })');
+  } catch (e) {
+    errMsg = e.message || '';
+  }
+  ok(errMsg.length > 0, 'Proxy 404 durumunda hata fırlatılmalı');
+  ok(!/api anahtar/i.test(errMsg), 'Proxy 404 hata mesajı kullanıcıdan API anahtarı istememeli, gelen: ' + errMsg);
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

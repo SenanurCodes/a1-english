@@ -6,9 +6,9 @@
  */
 
 const ALLOWED_MODELS = new Set([
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-lite',
-  'gemini-1.5-flash'
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-2.5-flash-lite'
 ]);
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -72,8 +72,8 @@ module.exports = async function handler(req, res) {
     return res.status(413).json({ error: { message: 'İstek boyutu çok büyük.' } });
   }
 
-  const requestedModel = typeof payload.model === 'string' ? payload.model.trim() : 'gemini-2.0-flash';
-  const model = ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-2.0-flash';
+  const requestedModel = typeof payload.model === 'string' ? payload.model.trim() : 'gemini-3.5-flash-lite';
+  const model = ALLOWED_MODELS.has(requestedModel) ? requestedModel : 'gemini-3.5-flash-lite';
 
   if (!Array.isArray(payload.contents) || payload.contents.length === 0 || payload.contents.length > 30) {
     return res.status(400).json({ error: { message: 'Geçersiz sohbet içeriği.' } });

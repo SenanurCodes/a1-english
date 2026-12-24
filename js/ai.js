@@ -190,10 +190,9 @@ async function gemini({ system, contents, json = false, temperature = 0.8 }) {
   const preferred = (state?.settings?.model || '').trim();
   const candidateModels = [
     preferred,
-    'gemini-2.0-flash',
-    'gemini-1.5-flash',
-    'gemini-2.0-flash-lite',
-    'gemini-1.5-pro'
+    'gemini-3.5-flash-lite',
+    'gemini-3.6-flash',
+    'gemini-2.5-flash-lite'
   ].filter(Boolean);
 
   // Tekrarlayanları temizle
@@ -270,6 +269,9 @@ async function gemini({ system, contents, json = false, temperature = 0.8 }) {
     }
   }
 
+  if (useProxy) {
+    throw lastError || new AIError('UNKNOWN', 'Sunny AI servisi şu an geçici olarak kullanılamıyor. Lütfen biraz sonra tekrar dene.');
+  }
   throw lastError || new AIError('UNKNOWN', 'Uygun bir Gemini modeli bulunamadı. Lütfen API anahtarını kontrol et.');
 }
 
