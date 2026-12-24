@@ -4575,3 +4575,25 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
 .lesson-end {
   padding-bottom: 104px !important;
 }
+
+/* O3: Koyu temalarda (cyber, midnight) ayar çarkı (.mh-btn) ve misafir bandı "Giriş Yap" (.gwb-btn) yüksek kontrast */
+[data-theme="cyber"] .mh-btn,
+[data-theme="midnight"] .mh-btn {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #F8FAFC !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+[data-theme="cyber"] .mh-btn svg,
+[data-theme="midnight"] .mh-btn svg {
+  stroke: #F8FAFC !important;
+  color: #F8FAFC !important;
+}
+[data-theme="cyber"] .gwb-btn,
+[data-theme="midnight"] .gwb-btn,
+[data-theme="cyber"] .guest-banner .btn,
+[data-theme="midnight"] .guest-banner .btn {
+  background: var(--primary, #6366F1) !important;
+  color: #FFFFFF !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  font-weight: 800;
+}

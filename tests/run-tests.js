@@ -1104,6 +1104,15 @@ test('21. O2: Dinleyemiyorum ve Geç butonları doğru sayılmalı ve boss enerj
 });
 
 /* ============================================================
+   22. O3: Koyu temalarda ayar çarkı (.mh-btn) ve misafir bandı "Giriş Yap" (.gwb-btn) okunur olmalı
+   ============================================================ */
+test('22. O3: Koyu temalarda .mh-btn ve .gwb-btn yüksek kontrastlı koyu tema kurallarına sahip olmalı', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  ok(css.includes('[data-theme="cyber"] .mh-btn') && css.includes('[data-theme="midnight"] .mh-btn'), 'Koyu temalar (cyber, midnight) için .mh-btn kontrast kuralı olmalı');
+  ok(css.includes('[data-theme="cyber"] .gwb-btn') && css.includes('[data-theme="midnight"] .gwb-btn'), 'Koyu temalar (cyber, midnight) için .gwb-btn (Giriş Yap) kontrast kuralı olmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
