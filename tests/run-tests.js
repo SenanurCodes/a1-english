@@ -1054,53 +1054,76 @@ test('20. O1: Kilitli A1, A2, B1, B2 boss rotaları URL ile doğrudan açılamam
 });
 
 /* ============================================================
-   21. O2: "Dinleyemiyorum/Geç" doğru sayılmalı ve boss enerjisi düşmemeli
+   21. O2: Atlanan/dinlenemeyen soru nötr olmalı; boss enerjisi düşmemeli, yerine yeni soru gelmeli ve atlayarak geçilememeli
    ============================================================ */
-test('21. O2: Dinleyemiyorum ve Geç butonları doğru sayılmalı ve boss enerjisini düşürmemeli', () => {
-  const { window, run } = createEnv();
+test('21. O2: Dinleyemiyorum/Geç nötr olmalı, paydaya girmemeli, boss enerjisi düşmemeli ve yerine yeni soru gelmeli', () => {
+  const { run } = createEnv();
   run('state.onboarded = true; state.name = "O2Test";');
 
-  // 21.1 Listen -> cantListenBtn
-  const resListen = run(`
-    let gotOk = null;
-    const area = document.createElement('div');
-    document.body.appendChild(area);
-    RENDERERS.listen({ kind: 'listen', speak: 'hello', prompt: 'Dinle', options: ['hello', 'bye'], answer: 'hello' }, area, (ok) => { gotOk = ok; });
-    const btn = area.querySelector('#cantListenBtn');
-    if (btn) btn.click();
-    return gotOk;
+  // 21.1 Normal derste tüm soruları atlayarak ders geçilememeli (correct=0, total=0, pct=0)
+  const skipLesson = run(`
+    let meta = null;
+    runLesson({
+      title: 'Skip Lesson',
+      questions: [
+        { kind: 'listen', speak: 'hello', prompt: 'Dinle', options: ['hello', 'bye'], answer: 'hello' },
+        { kind: 'speak', target: 'coffee', tr: 'kahve' }
+      ],
+      onFinish: (r, m) => { meta = m; return { xp: m.pct >= 70 ? 20 : 0, exitTo: '#/learn', message: 'ok' }; }
+    });
+    document.querySelector('#view #cantListenBtn').click();
+    document.querySelector('#view #nextBtn').click();
+    document.querySelector('#view #skipVoiceBtn').click();
+    document.querySelector('#view #nextBtn').click();
+    return meta;
   `);
-  eq(resListen, true, 'Dinleyemiyorum butonu ok=true döndürmeli');
+  eq(skipLesson.correct, 0, 'Tüm sorular atlandığında doğru sayısı 0 olmalı');
+  eq(skipLesson.total, 0, 'Atlanan sorular başarı yüzdesi paydasına girmemeli (total=0)');
+  eq(skipLesson.pct, 0, 'Tüm sorular atlandığında başarı yüzdesi %0 olmalı');
 
-  // 21.2 Speak -> skipVoiceBtn
-  const resSpeak = run(`
-    let gotOk = null;
-    const area = document.createElement('div');
-    document.body.appendChild(area);
-    RENDERERS.speak({ kind: 'speak', target: 'coffee', tr: 'kahve' }, area, (ok) => { gotOk = ok; });
-    const btn = area.querySelector('#skipVoiceBtn');
-    if (btn) btn.click();
-    return gotOk;
+  // 21.2 1 doğru + 1 atlanan soruda payda 1 olmalı (correct=1, total=1, pct=100)
+  const mixedLesson = run(`
+    let meta = null;
+    runLesson({
+      title: 'Mixed Lesson',
+      questions: [
+        { kind: 'mc', prompt: 'Test', options: ['yes', 'no'], answer: 'yes' },
+        { kind: 'speak', target: 'coffee', tr: 'kahve' }
+      ],
+      onFinish: (r, m) => { meta = m; return { xp: 10, exitTo: '#/learn', message: 'ok' }; }
+    });
+    const optBtn = Array.from(document.querySelectorAll('#view .option')).find(b => b.textContent.includes('yes'));
+    optBtn.click();
+    document.querySelector('#view #nextBtn').click();
+    document.querySelector('#view #skipVoiceBtn').click();
+    document.querySelector('#view #nextBtn').click();
+    return meta;
   `);
-  eq(resSpeak, true, 'Bu Soruyu Atla (Geç) butonu ok=true döndürmeli');
+  eq(mixedLesson.correct, 1, '1 doğru + 1 atlanan soruda doğru sayısı 1 olmalı');
+  eq(mixedLesson.total, 1, 'Atlanan soru paydaya girmemeli (total=1)');
+  eq(mixedLesson.pct, 100, '1/1 doğru ile başarı %100 olmalı');
 
-  // 21.3 Boss sınavında cantListenBtn boss enerjisini düşürmemeli
-  const energyAfter = run(`
-    let finishedMeta = null;
+  // 21.3 Boss sınavında Dinleyemiyorum: enerji düşmemeli, mühür artmamalı, yerine yeni soru gelmeli ve atlayarak geçilememeli
+  const bossSkip = run(`
+    let meta = null;
+    const qs = [{ kind: 'listen', speak: 'hello', prompt: 'Dinle', options: ['hello', 'bye'], answer: 'hello' }];
     runLesson({
       title: 'Test Boss',
-      questions: [{ kind: 'listen', speak: 'hello', prompt: 'Dinle', options: ['hello', 'bye'], answer: 'hello' }],
+      questions: qs,
       isExam: true,
       bossGate: { subtitle: 'Test', sealsTotal: 5, correctPerSeal: 2, maxEnergy: 3 },
-      onFinish: (r, meta) => { finishedMeta = meta; return { xp: 0, exitTo: '#/learn', message: 'ok' }; }
+      onFinish: (r, m) => { meta = m; return { xp: 0, exitTo: '#/learn', message: 'ok' }; }
     });
-    const btn = document.querySelector('#view #cantListenBtn');
-    if (btn) btn.click();
-    const nextBtn = document.querySelector('#view #nextBtn');
-    if (nextBtn) nextBtn.click();
-    return finishedMeta ? finishedMeta.energyLeft : -1;
+    const initialLen = qs.length;
+    document.querySelector('#view #cantListenBtn').click();
+    const afterSkipLen = qs.length;
+    const hudText = (document.getElementById('bossGateHudWrap') || {}).textContent || '';
+    document.querySelector('#view #nextBtn').click();
+    return { initialLen, afterSkipLen, finishedImmediately: Boolean(meta), hudText };
   `);
-  eq(energyAfter, 3, 'Boss sınavında Dinleyemiyorum tıklanınca enerji 3 olarak kalmalı');
+  ok(bossSkip.afterSkipLen > bossSkip.initialLen, 'Boss sınavında atlanan sorunun yerine yeni soru eklenmeli');
+  eq(bossSkip.finishedImmediately, false, 'Boss sınavı atlama sonrası yeni yedek soruyla devam etmeli');
+  ok(bossSkip.hudText.includes('0/5'), 'Boss sınavında atlama mühür kırmamalı (0/5 kalmalı): ' + bossSkip.hudText);
 });
 
 /* ============================================================

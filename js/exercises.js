@@ -332,41 +332,43 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
     RENDERERS[q.kind](q, area, (ok, info = {}) => finish(q, ok, info));
   }
 
+  let bossReplacementCount = 0;
+  function buildBossReplacementQuestion() {
+    if (typeof ALL_WORDS !== 'undefined' && Array.isArray(ALL_WORDS) && ALL_WORDS.length >= 4 && typeof qEnToTr === 'function') {
+      const w = pickOne(ALL_WORDS);
+      return qEnToTr(w, ALL_WORDS);
+    }
+    return { kind: 'mc', prompt: '"hello" Türkçede ne demek?', options: ['merhaba', 'hoşça kal', 'teşekkürler'], answer: 'merhaba' };
+  }
+
   function finish(q, ok, { given = '', correct = q.answer || '', skipped = false } = {}) {
+    const effectiveOk = Boolean(ok && !skipped);
     let trapMeta = null;
-    if (!ok && !skipped && q.kind !== 'match') {
+    if (!effectiveOk && !skipped && q.kind !== 'match') {
       const mistakeObj = { q: q.rawQ || stripTags(q.prompt || q.tr || q.speak || ''), given, correct, unit: q.unit || title, kind: q.kind };
       if (typeof classifyTurkishTrap === 'function') {
         trapMeta = classifyTurkishTrap(mistakeObj);
       }
       recordMistake(mistakeObj);
     }
-    results.push({ q, ok, given, correct, skipped, trapMeta });
-    if (q.wordKey && !skipped) recordWord(q.wordKey, ok);
-    if (skipped) {
-      sfx.good();
-    } else {
-      ok ? sfx.good() : sfx.bad();
+    results.push({ q, ok: effectiveOk, given, correct, skipped, trapMeta });
+    if (q.wordKey && !skipped) recordWord(q.wordKey, effectiveOk);
+    if (!skipped) {
+      effectiveOk ? sfx.good() : sfx.bad();
     }
-    if (typeof window !== 'undefined' && typeof window.shimejiOnLessonAnswer === 'function') {
-      window.shimejiOnLessonAnswer(ok || skipped, q);
+    if (!skipped && typeof window !== 'undefined' && typeof window.shimejiOnLessonAnswer === 'function') {
+      window.shimejiOnLessonAnswer(effectiveOk, q);
     }
     if (q.speakAfter) setTimeout(() => speak(q.speakAfter), 250);
 
-    const fb = $('#feedback');
-    fb.className = `feedback show ${ok ? 'ok' : 'bad'}`;
-    fb.innerHTML = `
-      <div class="fb-inner">
-        <div class="fb-text">
-          <div class="fb-title">${skipped ? 'Tamamlandı (+10 🌰 Palamut) ⏩' : (ok ? pickOne(['Harika! 🌰 +1 Palamut Zulada!', 'Süper! ⭐', 'Doğru! ✅', 'Mükemmel! 🌟', 'Aferin! 👏']) : 'Küçük Bir Tuzak! 🪤')}</div>
-          ${skipped ? `<div class="muted small" style="font-weight:700;margin-top:2px;">Mikrofon pas geçildi, tam puanın eklendi! Doğrusu: <b>${esc(correct)}</b></div>` : (!ok && correct ? `<div class="fb-correct">Doğru cevap: <b>${esc(correct)}</b></div>` : '')}
-          ${(!ok && trapMeta) ? `<div class="fb-explain" style="margin-top:4px;"><b>${esc(trapMeta.trapTitle)}:</b> ${esc(trapMeta.trapTip)}</div>` : ''}
-          ${q.explain ? `<div class="fb-explain">💡 ${esc(q.explain)}</div>` : ''}
-        </div>
-        <button class="btn btn-big ${ok ? 'btn-green' : 'btn-red'}" id="nextBtn">Devam →</button>
-      </div>`;
     if (bossGate) {
-      if (ok || skipped) {
+      if (skipped) {
+        // Nötr atlama: enerji düşmez, mühür/kombo artmaz, yerine yeni yazılı soru eklenir
+        if (bossReplacementCount < 10) {
+          bossReplacementCount++;
+          questions.push(buildBossReplacementQuestion());
+        }
+      } else if (effectiveOk) {
         bossCorrectCount++;
         bossStreak++;
         if (bossStreak >= 3 && bossEnergy < bossMaxEnergy) {
@@ -381,6 +383,19 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
       const hudWrap = $('#bossGateHudWrap');
       if (hudWrap) hudWrap.innerHTML = renderBossHudHtml();
     }
+
+    const fb = $('#feedback');
+    fb.className = `feedback show ${skipped ? 'neutral' : (effectiveOk ? 'ok' : 'bad')}`;
+    fb.innerHTML = `
+      <div class="fb-inner">
+        <div class="fb-text">
+          <div class="fb-title">${skipped ? 'Soru Atlandı (Nötr) ⏩' : (effectiveOk ? pickOne(['Harika! 🌰 +1 Palamut Zulada!', 'Süper! ⭐', 'Doğru! ✅', 'Mükemmel! 🌟', 'Aferin! 👏']) : 'Küçük Bir Tuzak! 🪤')}</div>
+          ${skipped ? `<div class="muted small" style="font-weight:700;margin-top:2px;">${bossGate ? 'Sesli soru atlandı; enerjin düşmedi ve yerine yeni soru eklendi.' : 'Sesli soru atlandı; puan ve başarı oranına dahil edilmedi.'} Doğrusu: <b>${esc(correct)}</b></div>` : (!effectiveOk && correct ? `<div class="fb-correct">Doğru cevap: <b>${esc(correct)}</b></div>` : '')}
+          ${(!effectiveOk && !skipped && trapMeta) ? `<div class="fb-explain" style="margin-top:4px;"><b>${esc(trapMeta.trapTitle)}:</b> ${esc(trapMeta.trapTip)}</div>` : ''}
+          ${q.explain ? `<div class="fb-explain">💡 ${esc(q.explain)}</div>` : ''}
+        </div>
+        <button class="btn btn-big ${skipped ? 'btn-secondary' : (effectiveOk ? 'btn-green' : 'btn-red')}" id="nextBtn">Devam →</button>
+      </div>`;
     const sealsBrokenNow = bossGate ? Math.min(bossTotalSeals, Math.floor(bossCorrectCount / bossCorrectPerSeal)) : 0;
     const bossGateWon = Boolean(bossGate && sealsBrokenNow >= bossTotalSeals);
     const bossEnergyOut = Boolean(bossGate && bossEnergy <= 0 && !bossGateWon);
@@ -398,12 +413,13 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
   function end(bossOutcome = {}) {
     lessonKeyHandler = null;
     saveState();
-    const correct = results.filter(r => r.ok).length;
-    const totalCount = Math.max(1, results.length);
-    const pct = Math.round((correct / totalCount) * 100);
-    const out = onFinish ? onFinish(results, { correct, total: totalCount, pct, ...bossOutcome }) || {} : {};
+    const answeredResults = results.filter(r => !r.skipped);
+    const correct = answeredResults.filter(r => r.ok).length;
+    const totalCount = answeredResults.length;
+    const pct = totalCount > 0 ? Math.round((correct / totalCount) * 100) : 0;
+    const out = onFinish ? onFinish(results, { correct, total: totalCount, pct, skippedCount: results.length - totalCount, ...bossOutcome }) || {} : {};
     const xp = out.xp ?? 0;
-    if (bossOutcome.bossWon || (!bossOutcome.energyDepleted && pct >= 70)) { sfx.win(); confetti(); }
+    if (bossOutcome.bossWon || (!bossOutcome.energyDepleted && totalCount > 0 && pct >= 70)) { sfx.win(); confetti(); }
     const wrong = results.filter(r => !r.ok && !r.skipped && r.q.kind !== 'match');
     $('#view').innerHTML = `
       <div class="lesson-end" style="--accent:${color}">
@@ -488,7 +504,7 @@ const RENDERERS = {
       cantListenBtn.onclick = () => {
         if (answered) return;
         answered = true;
-        done(true, { given: '(Şu an dinleyemiyorum)', correct: q.answer, skipped: true, cantListen: true });
+        done(false, { given: '(Şu an dinleyemiyorum)', correct: q.answer, skipped: true, cantListen: true });
       };
     }
   },
@@ -642,7 +658,7 @@ const RENDERERS = {
       if (answered) return;
       answered = true;
       stopListening();
-      done(true, { given: '(Geçildi)', correct: q.target, skipped: true });
+      done(false, { given: '(Geçildi)', correct: q.target, skipped: true });
     };
 
     // YAZARAK CEVAPLAMA BUTONU:
