@@ -1213,6 +1213,41 @@ test('25. O6: generateSyncCode ve mergeSyncCode A2/B1/B2 boss ve kilit alanları
 });
 
 /* ============================================================
+   26. O7: Günlük 5 AI sınırı aiAnalyze ve aiGenerateExercises için de geçerli olmalı
+   ============================================================ */
+test('26. O7: Günlük 5 AI hakkı aiAnalyze ve aiGenerateExercises çağrılarında da sayılmalı ve sınırda engellemeli', async () => {
+  const mockFetch = async () => new Response(JSON.stringify({
+    candidates: [{ content: { parts: [{ text: JSON.stringify({ title: 'Test', questions: [
+      { t: 'mc', q: 'I ___ a student', o: ['am', 'is', 'are'], a: 'am', h: 'to be' },
+      { t: 'mc', q: 'She ___ happy', o: ['am', 'is', 'are'], a: 'is', h: 'to be' },
+      { t: 'mc', q: 'We ___ friends', o: ['am', 'is', 'are'], a: 'are', h: 'to be' }
+    ] }) }] } }]
+  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+  const { run, runAsync } = createEnv({ fetch: mockFetch });
+  run('state.settings.apiKey = "AIzaSyQuotaTest123"');
+  eq(run('getAiQuotaStatus().used'), 0, 'Başlangıçta kullanılan AI hakkı 0 olmalı');
+
+  await runAsync('aiAnalyze()');
+  eq(run('getAiQuotaStatus().used'), 1, 'aiAnalyze sonrası kota 1 artmalı');
+
+  await runAsync('aiGenerateExercises("Selam")');
+  eq(run('getAiQuotaStatus().used'), 2, 'aiGenerateExercises sonrası kota 2 olmalı');
+
+  // Kotayı 5/5 doldur
+  run('incrementAiQuota(); incrementAiQuota(); incrementAiQuota();');
+  eq(run('getAiQuotaStatus().locked'), true, '5 kullanımda kota kilitlenmeli');
+
+  let analyzeErr = null;
+  try { await runAsync('aiAnalyze()'); } catch (e) { analyzeErr = e.code; }
+  eq(analyzeErr, 'QUOTA_EXCEEDED', 'Kota doluyken aiAnalyze QUOTA_EXCEEDED fırlatmalı');
+
+  let genErr = null;
+  try { await runAsync('aiGenerateExercises("Selam")'); } catch (e) { genErr = e.code; }
+  eq(genErr, 'QUOTA_EXCEEDED', 'Kota doluyken aiGenerateExercises QUOTA_EXCEEDED fırlatmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

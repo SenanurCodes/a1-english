@@ -303,7 +303,16 @@ const TEACHER_PERSONA = `Sen Türk öğrencilere İngilizce öğreten, sevecen, 
 Öğrenci CEFR A1 seviyesindedir. Açıklamalarını Türkçe yap, İngilizce örnekleri basit tut. Emojileri ölçülü kullan.`;
 
 /* ---------- 1) Seviye analizi ---------- */
+function assertAiQuotaAvailable() {
+  const quota = getAiQuotaStatus();
+  if (quota.locked) {
+    if (typeof openProUpgradeModal === 'function') openProUpgradeModal();
+    throw new AIError('QUOTA_EXCEEDED', `Günlük ${AI_DAILY_FREE_LIMIT} ücretsiz AI hakkın doldu. Yarın yeni hakların otomatik yenilenecek! 👑`);
+  }
+}
+
 async function aiAnalyze() {
+  assertAiQuotaAvailable();
   const summary = learnerSummary();
   const prompt = `Aşağıda öğrencinin uygulamadaki ilerleme verileri var (JSON).
 Bu verilere dayanarak kısa ve net bir seviye raporu hazırla. Biçim:
@@ -326,12 +335,14 @@ VERİ:
 ${JSON.stringify(summary, null, 1)}`;
   const text = await gemini({ system: TEACHER_PERSONA, contents: [{ role: 'user', parts: [{ text: prompt }] }], temperature: 0.6 });
   state.aiReport = { text, at: Date.now() };
+  incrementAiQuota();
   saveState();
   return text;
 }
 
 /* ---------- 2) Kişiye özel alıştırma üret ---------- */
 async function aiGenerateExercises(focus = '') {
+  assertAiQuotaAvailable();
   const summary = learnerSummary();
   const prompt = `Öğrencinin verilerine bakarak zayıf olduğu konulara odaklanan 10 soruluk bir A1 İngilizce alıştırması üret.
 ${focus ? `Öğrenci özellikle şu konuyu istedi: "${focus}".` : 'Hatalarına ve düşük puanlı ünitelerine odaklan. Veri azsa temel A1 konularından karışık sor.'}
@@ -364,6 +375,7 @@ ${JSON.stringify(summary)}`;
     return null;
   }).filter(Boolean);
   if (questions.length < 3) throw new Error('Yeterli soru üretilemedi, tekrar dene.');
+  incrementAiQuota();
   return { title: data.title || 'Sana Özel Alıştırma', questions };
 }
 

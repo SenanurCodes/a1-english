@@ -50,6 +50,12 @@ module.exports = async function handler(req, res) {
     return res.status(405).json({ error: { message: 'Sadece POST istekleri kabul edilir.' } });
   }
 
+  // Ücretsiz katman kötüye kullanım koruması: 3. parti web sitelerinden gelen çapraz origin istekleri reddet
+  const origin = String(req.headers.origin || '').trim();
+  if (origin && !/^https:\/\/patilingo(-[a-z0-9-]+)?\.vercel\.app$/i.test(origin) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+    return res.status(403).json({ error: { message: 'Yetkisiz kaynak (origin).' } });
+  }
+
   if (!process.env.GEMINI_API_KEY) {
     return res.status(500).json({ error: { message: 'Sunucu yapılandırması eksik (GEMINI_API_KEY).' } });
   }
