@@ -1146,6 +1146,46 @@ test('23. O4: index.html eski Gemini API anahtarı ve 27 ünite metinlerini içe
 });
 
 /* ============================================================
+   24. O5: Çıkışta ilerleme başka hesaba karışmamalı ve hiçbir hesap verisi silinmemeli
+   ============================================================ */
+test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar girişte geri gelir)', async () => {
+  const { run, runAsync } = createEnv();
+
+  // Hesap A giriş yapar ve 450 XP kazanır
+  run(`
+    store.setAuth({ uid: 'uid_alice', email: 'alice@test.com', displayName: 'Alice' }, false, 'email');
+    state.onboarded = true;
+    state.name = 'Alice';
+    state.xp = 450;
+    state.units = { greetings: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } };
+    saveState();
+  `);
+  eq(run('state.xp'), 450, 'Alice 450 XP olmalı');
+
+  // Alice çıkış yapar -> misafir/boş moda geçince Alice XP'si görünmemeli
+  await runAsync('authService.logout()');
+  eq(run('state.xp'), 0, 'Çıkış sonrası Alice XP verisi misafir oturumuna karışmamalı');
+
+  // Hesap B giriş yapar -> kendi sıfır/ayrı ilerlemesiyle başlamalı, 120 XP kazanmalı
+  run(`
+    store.setAuth({ uid: 'uid_bob', email: 'bob@test.com', displayName: 'Bob' }, false, 'email');
+    state.onboarded = true;
+    state.name = 'Bob';
+    state.xp = 120;
+    saveState();
+  `);
+  eq(run('state.xp'), 120, 'Bob kendi 120 XP ilerlemesine sahip olmalı');
+
+  // Bob çıkış yapar, Alice tekrar giriş yapar -> Alice'in 450 XP verisi silinmemiş ve geri gelmiş olmalı
+  await runAsync('authService.logout()');
+  run(`
+    store.setAuth({ uid: 'uid_alice', email: 'alice@test.com', displayName: 'Alice' }, false, 'email');
+  `);
+  eq(run('state.xp'), 450, 'Alice tekrar giriş yapınca 450 XP verisi korunmuş olmalı');
+  eq(run('state.units.greetings.done'), true, 'Alice ünite ilerlemesi korunmuş olmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

@@ -301,12 +301,52 @@ class AppStore {
     return this._state.settings.isPro;
   }
 
+  _profileStorageKey(user, isGuest) {
+    if (isGuest || !user) return 'a1english_v2_profile_guest';
+    const rawId = String(user.uid || user.email || 'user').trim().toLowerCase();
+    return 'a1english_v2_profile_' + encodeURIComponent(rawId);
+  }
+
   // Mutasyon / Eylem Metotları (Action Methods)
   setAuth(user, isGuest = false, provider = 'guest') {
     const safeUser = (user && typeof user === 'object') ? user : null;
+    const safeIsGuest = Boolean(isGuest || !safeUser);
     const safeProvider = typeof provider === 'string' && provider.trim() ? provider.trim() : 'guest';
+
+    const prevAuth = this._state.auth || { isGuest: true, user: null, provider: 'guest' };
+    const prevKey = this._profileStorageKey(prevAuth.user, prevAuth.isGuest);
+    const nextKey = this._profileStorageKey(safeUser, safeIsGuest);
+
+    if (prevKey !== nextKey) {
+      // 1. Önceki hesabın/misafirin yerel verisini kendi anahtarına kaydet (hiçbir veri silinmez)
+      try {
+        localStorage.setItem(prevKey, JSON.stringify(this._state));
+      } catch (_) {}
+
+      // 2. Yeni hesabın kayıtlı yerel verisi varsa yükle, yoksa temiz profil başlat (misafir -> ilk kayıt hariç)
+      let loadedNext = null;
+      try {
+        const rawNext = localStorage.getItem(nextKey);
+        if (rawNext) {
+          const parsed = JSON.parse(rawNext);
+          if (parsed && typeof parsed === 'object') {
+            loadedNext = { ...defaultState(), ...parsed };
+          }
+        }
+      } catch (_) {}
+
+      if (loadedNext) {
+        this._state = loadedNext;
+      } else if (!prevAuth.isGuest || safeIsGuest) {
+        // Hesaptan çıkış (account -> guest) veya hesap değişimi (A -> B): önceki hesabın ilerlemesi taşınmaz
+        const preservedSettings = this._state.settings ? { ...this._state.settings } : defaultState().settings;
+        this._state = defaultState();
+        this._state.settings = preservedSettings;
+      }
+    }
+
     this._state.auth = {
-      isGuest: Boolean(isGuest),
+      isGuest: safeIsGuest,
       user: safeUser,
       provider: safeProvider
     };
@@ -314,6 +354,9 @@ class AppStore {
       this._state.name = safeUser.displayName.trim().slice(0, 32);
     }
     this.save();
+    try {
+      localStorage.setItem(nextKey, JSON.stringify(this._state));
+    } catch (_) {}
     this._notify('AUTH_CHANGE', this._state.auth);
   }
 
