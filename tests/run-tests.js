@@ -1054,6 +1054,56 @@ test('20. O1: Kilitli A1, A2, B1, B2 boss rotaları URL ile doğrudan açılamam
 });
 
 /* ============================================================
+   21. O2: "Dinleyemiyorum/Geç" doğru sayılmalı ve boss enerjisi düşmemeli
+   ============================================================ */
+test('21. O2: Dinleyemiyorum ve Geç butonları doğru sayılmalı ve boss enerjisini düşürmemeli', () => {
+  const { window, run } = createEnv();
+  run('state.onboarded = true; state.name = "O2Test";');
+
+  // 21.1 Listen -> cantListenBtn
+  const resListen = run(`
+    let gotOk = null;
+    const area = document.createElement('div');
+    document.body.appendChild(area);
+    RENDERERS.listen({ kind: 'listen', speak: 'hello', prompt: 'Dinle', options: ['hello', 'bye'], answer: 'hello' }, area, (ok) => { gotOk = ok; });
+    const btn = area.querySelector('#cantListenBtn');
+    if (btn) btn.click();
+    return gotOk;
+  `);
+  eq(resListen, true, 'Dinleyemiyorum butonu ok=true döndürmeli');
+
+  // 21.2 Speak -> skipVoiceBtn
+  const resSpeak = run(`
+    let gotOk = null;
+    const area = document.createElement('div');
+    document.body.appendChild(area);
+    RENDERERS.speak({ kind: 'speak', target: 'coffee', tr: 'kahve' }, area, (ok) => { gotOk = ok; });
+    const btn = area.querySelector('#skipVoiceBtn');
+    if (btn) btn.click();
+    return gotOk;
+  `);
+  eq(resSpeak, true, 'Bu Soruyu Atla (Geç) butonu ok=true döndürmeli');
+
+  // 21.3 Boss sınavında cantListenBtn boss enerjisini düşürmemeli
+  const energyAfter = run(`
+    let finishedMeta = null;
+    runLesson({
+      title: 'Test Boss',
+      questions: [{ kind: 'listen', speak: 'hello', prompt: 'Dinle', options: ['hello', 'bye'], answer: 'hello' }],
+      isExam: true,
+      bossGate: { subtitle: 'Test', sealsTotal: 5, correctPerSeal: 2, maxEnergy: 3 },
+      onFinish: (r, meta) => { finishedMeta = meta; return { xp: 0, exitTo: '#/learn', message: 'ok' }; }
+    });
+    const btn = document.querySelector('#view #cantListenBtn');
+    if (btn) btn.click();
+    const nextBtn = document.querySelector('#view #nextBtn');
+    if (nextBtn) nextBtn.click();
+    return finishedMeta ? finishedMeta.energyLeft : -1;
+  `);
+  eq(energyAfter, 3, 'Boss sınavında Dinleyemiyorum tıklanınca enerji 3 olarak kalmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

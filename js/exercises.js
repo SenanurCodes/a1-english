@@ -366,7 +366,7 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
         <button class="btn btn-big ${ok ? 'btn-green' : 'btn-red'}" id="nextBtn">Devam →</button>
       </div>`;
     if (bossGate) {
-      if (ok) {
+      if (ok || skipped) {
         bossCorrectCount++;
         bossStreak++;
         if (bossStreak >= 3 && bossEnergy < bossMaxEnergy) {
@@ -488,7 +488,7 @@ const RENDERERS = {
       cantListenBtn.onclick = () => {
         if (answered) return;
         answered = true;
-        done(false, { given: '(Şu an dinleyemiyorum)', correct: q.answer, skipped: true, cantListen: true });
+        done(true, { given: '(Şu an dinleyemiyorum)', correct: q.answer, skipped: true, cantListen: true });
       };
     }
   },
@@ -642,7 +642,7 @@ const RENDERERS = {
       if (answered) return;
       answered = true;
       stopListening();
-      done(false, { given: '(Geçildi)', correct: q.target, skipped: true });
+      done(true, { given: '(Geçildi)', correct: q.target, skipped: true });
     };
 
     // YAZARAK CEVAPLAMA BUTONU:
