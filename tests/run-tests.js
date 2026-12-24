@@ -1028,6 +1028,17 @@ test('18. K5: widget_patilingo_word.xml RemoteViews uyumsuz <View> etiketi içer
 });
 
 /* ============================================================
+   19. K7: privacy.html Firebase'e gönderilen verileri eksiksiz ve doğru açıklamalı
+   ============================================================ */
+test('19. K7: privacy.html Firebase verilerini (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlatmalı', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'privacy.html'), 'utf8');
+  ok(!html.includes('Bu veriler cihazınızdan dışarı aktarılmaz.'), 'privacy.html bulut/lig eşitlemesi varken "dışarı aktarılmaz" iddiası taşımamalı');
+  for (const kw of ['ad', 'XP', 'seri', 'ünite sayısı', 'maskot', 'lig']) {
+    ok(html.toLowerCase().includes(kw.toLowerCase()), 'privacy.html Firebase verileri arasında "' + kw + '" bilgisini açıklamalı');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

@@ -166,8 +166,8 @@
       <h2>1. Toplanan Bilgiler ve Saklama Biçimi</h2>
       <p>PatiLingo, "Önce Yerel Gizlilik" (Local-First Privacy) prensibiyle çalışır:</p>
       <ul>
-        <li><b>Öğrenme İlerlemesi ve Ayarlar:</b> Çözdüğünüz üniteler, kazandığınız XP puanları, günlük seri (streak), seçilen maskot ve tema ayarları doğrudan cihazınızın yerel depolama alanında (<code>localStorage</code>) saklanır. Bu veriler cihazınızdan dışarı aktarılmaz.</li>
-        <li><b>İsteğe Bağlı Hesap Bilgileri:</b> İlerlemenizi farklı cihazlar arasında eşitlemek isterseniz oluşturduğunuz e-posta adresi ve şifreli kimlik bilgileriniz Firebase Authentication altyapısında güvenli biçimde tutulur. Misafir (Guest) modunda herhangi bir kişisel bilgi talep edilmez.</li>
+        <li><b>Öğrenme İlerlemesi ve Ayarlar (Yerel):</b> Çözdüğünüz üniteler, kazandığınız XP puanları, günlük seri (streak), seçilen maskot ve tema ayarları öncelikle cihazınızın yerel depolama alanında (<code>localStorage</code>) saklanır.</li>
+        <li><b>Hesap Eşitleme ve Canlı Lig Verileri (Firebase):</b> Hesapla giriş yaptığınızda veya bir Canlı Lig odasına katıldığınızda; kullanıcı <b>ad/takma ad</b>, toplam <b>XP</b>, günlük <b>seri</b>, tamamlanan <b>ünite sayısı</b>, seçilen <b>maskot</b> ve <b>lig</b> oda/sıralama verileriniz cihazlar arası eşitleme ve liderlik tablosu amacıyla Google Firebase (Authentication ve Realtime Database) altyapısına güvenli HTTPS bağlantısıyla gönderilir.</li>
         <li><b>Yapay Zeka Etkileşimleri:</b> Yapay zeka destekli sohbet ve analiz özelliklerini kullandığınızda metinleriniz Vercel üzerinde çalışan güvenli sunucu arayüzümüz (<code>/api/ai</code>, kötüye kullanım koruması için geçici IP hız sınırlamalı) üzerinden Google Gemini API'ye yanıt üretilmesi amacıyla HTTPS ile iletilir. Mesajlarınız reklam veya profilleme amacıyla saklanmaz.</li>
       </ul>
 
