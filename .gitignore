@@ -6,3 +6,13 @@ Thumbs.db
 .idea/
 node_modules/
 
+# Secrets, Env & Android Signing Keys
+.env
+.env.*
+*.jks
+*.keystore
+*.pem
+*.key
+*service-account*.json
+*serviceAccount*.json
+*firebase-adminsdk*.json
