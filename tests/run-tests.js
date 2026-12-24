@@ -1355,6 +1355,23 @@ test('29. D2: Auth modal kayıt, giriş ve Google butonları işlem sürerken ç
 });
 
 /* ============================================================
+   30. D3: Sürüm numaraları package.json, sw.js ve index.html içinde eşit olmalı
+   ============================================================ */
+test('30. D3: package.json, sw.js ve index.html tüm ?v= sürüm numaraları eşleşmeli', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const swVer = (sw.match(/APP_VERSION = '([\d.]+)'/) || [])[1];
+  ok(swVer, 'sw.js içinde APP_VERSION tanımlı olmalı');
+  eq(pkg.version, swVer, 'package.json sürümü sw.js APP_VERSION ile eşit olmalı');
+  const htmlVers = [...html.matchAll(/\?v=([\d.]+)/g)].map(m => m[1]);
+  ok(htmlVers.length > 0, 'index.html içinde ?v= parametreleri bulunmalı');
+  for (const v of htmlVers) {
+    eq(v, swVer, 'index.html içindeki her ?v= parametresi ' + swVer + ' olmalı');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
