@@ -1186,6 +1186,33 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
 });
 
 /* ============================================================
+   25. O6: Eşitleme kodu A2, B1, B2 boss ve kilit alanlarını da taşımalı
+   ============================================================ */
+test('25. O6: generateSyncCode ve mergeSyncCode A2/B1/B2 boss ve kilit alanlarını taşımalı', () => {
+  const envA = createEnv();
+  const code = envA.run(`
+    state.xp = 800;
+    state.a1BossPassed = true;
+    state.a2Unlocked = true;
+    state.a2BossPassed = true;
+    state.b1Unlocked = true;
+    state.b1BossPassed = true;
+    state.b2Unlocked = true;
+    state.b2BossPassed = true;
+    return generateSyncCode();
+  `);
+
+  const envB = createEnv();
+  envB.run('mergeSyncCode(' + JSON.stringify(code) + ')');
+  eq(envB.run('state.a2Unlocked'), true, 'a2Unlocked eşitleme koduyla taşınmalı');
+  eq(envB.run('state.a2BossPassed'), true, 'a2BossPassed eşitleme koduyla taşınmalı');
+  eq(envB.run('state.b1Unlocked'), true, 'b1Unlocked eşitleme koduyla taşınmalı');
+  eq(envB.run('state.b1BossPassed'), true, 'b1BossPassed eşitleme koduyla taşınmalı');
+  eq(envB.run('state.b2Unlocked'), true, 'b2Unlocked eşitleme koduyla taşınmalı');
+  eq(envB.run('state.b2BossPassed'), true, 'b2BossPassed eşitleme koduyla taşınmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

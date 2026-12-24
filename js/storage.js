@@ -1240,6 +1240,12 @@ function generateSyncCode() {
     words: state.words || {},
     unlockedUpTo: state.unlockedUpTo || 0,
     a1BossPassed: !!state.a1BossPassed,
+    a2Unlocked: !!state.a2Unlocked,
+    a2BossPassed: !!state.a2BossPassed,
+    b1Unlocked: !!state.b1Unlocked,
+    b1BossPassed: !!state.b1BossPassed,
+    b2Unlocked: !!state.b2Unlocked,
+    b2BossPassed: !!state.b2BossPassed,
     daily: state.daily || {},
     t: Date.now()
   };
@@ -1290,6 +1296,12 @@ function mergeSyncCode(codeStr) {
     // 4. Kilitleri birleştir
     state.unlockedUpTo = Math.max(clampNonNegInt(state.unlockedUpTo, 500), clampNonNegInt(data.unlockedUpTo, 500));
     state.a1BossPassed = state.a1BossPassed || !!data.a1BossPassed;
+    state.a2Unlocked = state.a2Unlocked || !!data.a2Unlocked || state.a1BossPassed;
+    state.a2BossPassed = state.a2BossPassed || !!data.a2BossPassed;
+    state.b1Unlocked = state.b1Unlocked || !!data.b1Unlocked || state.a2BossPassed;
+    state.b1BossPassed = state.b1BossPassed || !!data.b1BossPassed;
+    state.b2Unlocked = state.b2Unlocked || !!data.b2Unlocked || state.b1BossPassed;
+    state.b2BossPassed = state.b2BossPassed || !!data.b2BossPassed;
 
     // 5. Kelimeleri birleştir (kutu seviyesi asla düşürülmez)
     if (data.words && typeof data.words === 'object' && !Array.isArray(data.words)) {
