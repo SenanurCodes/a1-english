@@ -351,30 +351,46 @@ class AuthService {
   }
 
   // Hesabı & Verileri Kalıcı Olarak Sil (Google Play & KVKK / GDPR Uyumlu)
-  async deleteCurrentAccount() {
+  // Kesin sıra: 1) Yeniden kimlik doğrulama -> 2) Bulut verisi silme -> 3) Hesap silme -> 4) Yerel temizlik
+  async deleteCurrentAccount(options = {}) {
     const user = this.auth?.currentUser;
     const authUid = user?.uid || this.store?.state?.auth?.user?.uid;
 
-    // 1. Bulut veritabanı (RTDB) aktifse kullanıcının bulut verilerini ve lig kaydını temizle
-    try {
-      if (typeof getFirebaseDatabase === 'function') {
-        const db = getFirebaseDatabase();
-        if (db) {
-          if (authUid && /^[a-zA-Z0-9_-]{3,128}$/.test(authUid)) {
-            await db.ref('users/' + authUid).remove().catch(() => {});
-          }
-          const roomId = this.store?.state?.leagueRoomId;
-          const userId = this.store?.state?.userId;
-          if (roomId && userId && typeof isValidLeagueRoomId === 'function' && isValidLeagueRoomId(roomId)) {
-            await db.ref('leagues/' + roomId + '/members/' + userId).remove().catch(() => {});
-          }
+    // 1. Yeniden kimlik doğrulama (Re-authentication)
+    if (user) {
+      const providers = Array.isArray(user.providerData) ? user.providerData.map(p => p && p.providerId) : [];
+      if (providers.includes('google.com') && typeof user.reauthenticateWithPopup === 'function' && this.provider) {
+        await user.reauthenticateWithPopup(this.provider);
+      } else if (providers.includes('password') && typeof user.reauthenticateWithCredential === 'function' && typeof firebase !== 'undefined' && firebase.auth && firebase.auth.EmailAuthProvider) {
+        const pwd = typeof options.password === 'string'
+          ? options.password
+          : (typeof prompt === 'function' ? prompt('Güvenlik doğrulaması için mevcut şifreni gir:') : '');
+        if (!pwd || !pwd.trim()) {
+          const cancelErr = new Error('Kimlik doğrulama iptal edildi. Hesabın silinmedi.');
+          cancelErr.code = 'auth/reauth-cancelled';
+          throw cancelErr;
         }
+        const cred = firebase.auth.EmailAuthProvider.credential(user.email, pwd);
+        await user.reauthenticateWithCredential(cred);
       }
-    } catch (e) {
-      console.warn('Cloud data cleanup warning:', e);
     }
 
-    // 2. Firebase Auth hesabını sil
+    // 2. Bulut veritabanı (RTDB) verilerini sil — hata olursa hesabı ve yerel veriyi silmeden dur!
+    if (typeof getFirebaseDatabase === 'function') {
+      const db = getFirebaseDatabase();
+      if (db) {
+        if (authUid && /^[a-zA-Z0-9_-]{3,128}$/.test(authUid)) {
+          await db.ref('users/' + authUid).remove();
+        }
+        const roomId = this.store?.state?.leagueRoomId;
+        const userId = this.store?.state?.userId;
+        if (roomId && userId && typeof isValidLeagueRoomId === 'function' && isValidLeagueRoomId(roomId)) {
+          await db.ref('leagues/' + roomId + '/members/' + userId).remove();
+        }
+      }
+    }
+
+    // 3. Firebase Auth hesabını sil — herhangi bir hata olursa fırlat!
     if (user && typeof user.delete === 'function') {
       try {
         await user.delete();
@@ -384,11 +400,11 @@ class AuthService {
           err.code = 'auth/requires-recent-login';
           throw err;
         }
-        console.warn('Firebase user deletion warning:', e);
+        throw new Error((e && e.message) || 'Hesap sunucudan silinemedi. Lütfen tekrar dene.');
       }
     }
 
-    // 3. Yerel hesap kaydını sil
+    // 4. Yalnızca üstteki tüm adımlar başarılıysa yerel hesap kaydını temizle
     const currentEmail = this.store?.state?.auth?.user?.email;
     if (currentEmail) {
       const accs = this._getLocalAccounts();

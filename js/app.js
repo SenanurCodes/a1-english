@@ -3720,9 +3720,11 @@ function screenSettings() {
         if (btn) btn.disabled = false;
         if (err && err.code === 'auth/requires-recent-login') {
           toast('⚠️ Güvenlik gereği hesabınızı silmek için lütfen çıkış yapıp tekrar giriş yapın.');
-          return;
+        } else {
+          toast('⚠️ Hesap silinemedi: ' + ((err && err.message) || 'Beklenmeyen bir hata oluştu. Verilerin korundu.'));
         }
-        console.warn('Auth deletion error:', err);
+        console.warn('Auth deletion aborted:', err);
+        return;
       }
       resetState(true);
       try { localStorage.clear(); } catch (_) {}

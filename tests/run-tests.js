@@ -928,6 +928,61 @@ test('15. K2: state.placement.reach yenilemede unlockedUpTo değerini korumalı'
 });
 
 /* ============================================================
+   16. K3: Hesap silme sırası (re-auth -> bulut -> hesap) ve hata halinde yerel veri koruması
+   ============================================================ */
+test('16. K3: Hesap silme önce re-auth, sonra bulut, sonra hesap silmeli; hata olursa yerel veri silinmemeli', async () => {
+  // 16.1 Sıra kontrolü: reauth -> cloud -> delete
+  {
+    const { run, runAsync } = createEnv();
+    run('state.onboarded = true; state.name = "Silinecek"; state.xp = 250; saveState();');
+    const order = await runAsync(`
+      const log = [];
+      window.getFirebaseDatabase = () => ({
+        ref: (path) => ({
+          remove: async () => { log.push('cloud:' + path); }
+        })
+      });
+      authService.provider = { providerId: 'google.com' };
+      authService.auth = {
+        currentUser: {
+          uid: 'uid_k3_order',
+          email: 'k3@test.com',
+          providerData: [{ providerId: 'google.com' }],
+          reauthenticateWithPopup: async () => { log.push('reauth'); },
+          delete: async () => { log.push('delete'); }
+        },
+        signOut: async () => { log.push('signOut'); }
+      };
+      await authService.deleteCurrentAccount();
+      return log;
+    `);
+    eq(order[0], 'reauth', 'İlk adım yeniden kimlik doğrulama (reauth) olmalı');
+    ok(order[1] && order[1].startsWith('cloud:users/uid_k3_order'), 'İkinci adım bulut verisi silme olmalı');
+    eq(order[2], 'delete', 'Üçüncü adım Firebase hesap silme olmalı');
+  }
+
+  // 16.2 Bulut silme hatasında hesap silinmemeli ve UI yerel veriyi temizlememeli
+  {
+    const { window, run } = createEnv();
+    run('state.onboarded = true; state.name = "Korunan"; state.xp = 300; saveState();');
+    window.confirm = () => true;
+    run(`
+      authService.deleteCurrentAccount = async () => {
+        throw new Error('Bulut silme hatası');
+      };
+    `);
+    window.__patilingoAppStarted = true;
+    window.location.hash = '#/settings';
+    window.router();
+    const delBtn = window.document.getElementById('deleteAccountBtn');
+    ok(delBtn, '#deleteAccountBtn mevcut olmalı');
+    await delBtn.onclick();
+    eq(run('state.xp'), 300, 'Hata olduğunda yerel XP silinmemeli');
+    eq(run('state.name'), 'Korunan', 'Hata olduğunda yerel ad silinmemeli');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
