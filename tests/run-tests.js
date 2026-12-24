@@ -1019,6 +1019,15 @@ test('17. K4: Firebase onAuthStateChanged(null) yerel email oturumunu misafire d
 });
 
 /* ============================================================
+   18. K5: Android RemoteViews widget layout <View> içermemeli
+   ============================================================ */
+test('18. K5: widget_patilingo_word.xml RemoteViews uyumsuz <View> etiketi içermemeli', () => {
+  const xml = fs.readFileSync(path.join(ROOT, 'android-widget/res/layout/widget_patilingo_word.xml'), 'utf8');
+  ok(!/<View/.test(xml), 'widget_patilingo_word.xml içinde RemoteViews tarafından desteklenmeyen <View> olmamalı');
+  ok(/<TextView[^>]*android:layout_weight="1"/.test(xml), 'Boşluk ayırıcı olarak android:layout_weight="1" içeren boş TextView kullanılmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

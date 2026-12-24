@@ -5,9 +5,9 @@
 | K1 | Kritik | Gemini modellerini resmi listeden güncelle, proxy 404 mesajını düzelt, gerçek istekle doğrula | YAPILDI | `9c7cae1` | Test 14 + Canlı `POST https://patilingo.vercel.app/api/ai` HTTP 200 (`gemini-3.5-flash-lite`) |
 | K2 | Kritik | `js/storage.js`: seviye testiyle açılan üniteler yenilemede kilitlenmesin (`state.placement.reach`) | YAPILDI | `c399a5a` | Test 15 (15/15, 51/51, 10/10) |
 | K3 | Kritik | Hesap silmede önce re-auth, sonra bulut verisi, sonra hesap; hata olursa yerel veriyi silme | YAPILDI | `51d5eff` | Test 16 (16/16, 51/51, 10/10) |
-| K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | YAPILDI | K4 commit | Test 17 (17/17, 51/51, 10/10) |
-| K5 | Kritik | `widget_patilingo_word.xml`: `<View>` yerine boş `<TextView>` kullan | BEKLİYOR | - | - |
-| K6 | Kritik | `.well-known/assetlinks.json` + Android hedef API 36 (paket adı & SHA-256 kullanıcıdan istenecek) | BEKLİYOR | - | - |
+| K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | YAPILDI | `f8c6b8c` | Test 17 (17/17, 51/51, 10/10) |
+| K5 | Kritik | `widget_patilingo_word.xml`: `<View>` yerine boş `<TextView>` kullan | YAPILDI | K5 commit | Test 18 (18/18, 51/51, 10/10) |
+| K6 | Kritik | `.well-known/assetlinks.json` + Android hedef API 36 (paket adı & SHA-256 kullanıcıdan istenecek) | BENDEN BİLGİ BEKLİYOR | - | Kural 6 gereği uydurulmadı; kesin Android paket adı ve Play App Signing / keystore SHA-256 parmak izi bekleniyor (hedef API 36 hazır) |
 | K7 | Kritik | `privacy.html`: Firebase'e gönderilen verileri (ad, XP, seri, ünite sayısı, maskot, lig) doğru anlat | BEKLİYOR | - | - |
 | O1 | Orta | `js/app.js`: kilitli boss'lar URL ile açılamasın (A1, A2, B1, B2) | BEKLİYOR | - | - |
 | O2 | Orta | `js/exercises.js`: "Dinleyemiyorum/Geç" doğru sayılsın, boss enerjisi düşmesin | BEKLİYOR | - | - |
