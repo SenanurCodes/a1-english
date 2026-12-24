@@ -15,8 +15,8 @@
 | O4 | Orta | `index.html`: eski "Gemini API anahtarı" ve "27 ünite" içeriğini kaldır | YAPILDI | `4466205` | Test 23 (23/23, 51/51, 10/10) |
 | O5 | Orta | Çıkışta ilerleme başka hesaba karışmasın: yerel veriyi hesap bazında ayır, veri silme | YAPILDI | `b173e53` | Test 24 (24/24, 51/51, 10/10) |
 | O6 | Orta | `js/storage.js` eşitleme kodu: A2, B1, B2 boss ve kilit alanlarını da taşı | YAPILDI | `8abe5b1` | Test 25 (25/25, 51/51, 10/10) |
-| O7 | Orta | `api/ai.js` & `js/ai.js`: proxy kötüye kullanım çözümü öner; günlük 5 sınırı analiz & alıştırmada sayılsın | YAPILDI | O7 commit | Test 26 (26/26, 51/51, 10/10) + Origin koruması eklendi + dağıtık limit önerisi sunuldu |
-| O8 | Orta | `users` ve `leagues` için `database.rules.json` taslağı yaz (yayınlama, göster) | BEKLİYOR | - | - |
+| O7 | Orta | `api/ai.js` & `js/ai.js`: proxy kötüye kullanım çözümü öner; günlük 5 sınırı analiz & alıştırmada sayılsın | YAPILDI | `2078389` | Test 26 (26/26, 51/51, 10/10) + Origin koruması eklendi + dağıtık limit önerisi sunuldu |
+| O8 | Orta | `users` ve `leagues` için `database.rules.json` taslağı yaz (yayınlama, göster) | YAPILDI | O8 commit | Test 27 (27/27, 51/51, 10/10) + yayınlanmadı, taslak gösterildi |
 | D1 | Düşük | `js/app.js`: test API anahtarını ve onu yükleyen kodu kaldır | BEKLİYOR | - | - |
 | D2 | Düşük | `js/app.js`: kayıt, giriş ve Google düğmelerinde çift tıklamayı engelle | BEKLİYOR | - | - |
 | D3 | Düşük | Sürüm numaralarını eşitle; `js/core` modülleri kullanılıyor mu raporla, silme | BEKLİYOR | - | - |

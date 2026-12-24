@@ -1248,6 +1248,21 @@ test('26. O7: Günlük 5 AI hakkı aiAnalyze ve aiGenerateExercises çağrılar�
 });
 
 /* ============================================================
+   27. O8: database.rules.json taslağı geçerli JSON olmalı ve users/leagues erişimini kısıtlamalı
+   ============================================================ */
+test('27. O8: database.rules.json taslağı geçerli olmalı, varsayılan okuma/yazmayı kapatmalı ve users/leagues kurallarını içermeli', () => {
+  const rulesPath = path.join(ROOT, 'database.rules.json');
+  ok(fs.existsSync(rulesPath), 'database.rules.json dosyası proje kökünde bulunmalı');
+  const parsed = JSON.parse(fs.readFileSync(rulesPath, 'utf8'));
+  ok(parsed && parsed.rules, 'rules anahtarı bulunmalı');
+  eq(parsed.rules['.read'], false, 'Kök .read varsayılan olarak false olmalı');
+  eq(parsed.rules['.write'], false, 'Kök .write varsayılan olarak false olmalı');
+  ok(parsed.rules.users && parsed.rules.users['$uid'], 'users/$uid kuralı tanımlı olmalı');
+  ok(String(parsed.rules.users['$uid']['.write']).includes('auth.uid == $uid'), 'users/$uid yazma yetkisi sadece sahibine açık olmalı');
+  ok(parsed.rules.leagues && parsed.rules.leagues['$roomId'], 'leagues/$roomId kuralı tanımlı olmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

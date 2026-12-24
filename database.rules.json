@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "xp": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 32"
+        },
+        "streak": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 36500"
+        },
+        "unitsDone": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500"
+        },
+        "mascot": {
+          ".validate": "newData.isString() && newData.val().length <= 24"
+        }
+      }
+    },
+    "leagues": {
+      "$roomId": {
+        ".read": "auth != null && $roomId.matches(/^[a-zA-Z0-9_-]{3,40}$/)",
+        ".write": "auth != null && $roomId.matches(/^[a-zA-Z0-9_-]{3,40}$/) && !data.exists()",
+        "members": {
+          "$memberId": {
+            ".read": "auth != null",
+            ".write": "auth != null && $memberId.matches(/^[a-zA-Z0-9_-]{3,64}$/) && (!data.exists() || data.child('authUid').val() == auth.uid || $memberId == auth.uid)",
+            "xp": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length <= 32"
+            }
+          }
+        }
+      }
+    }
+  }
+}
