@@ -908,6 +908,26 @@ test('14. K1: Kapanmış 1.5/2.0 modelleri kaldırılmış olmalı ve Proxy 404 
 });
 
 /* ============================================================
+   15. K2: Seviye testiyle açılan üniteler yenilemede kilitlenmemeli
+   ============================================================ */
+test('15. K2: state.placement.reach yenilemede unlockedUpTo değerini korumalı', () => {
+  const { run } = createEnv({
+    localStorage: {
+      a1english_v1: JSON.stringify({
+        schemaVersion: 1,
+        onboarded: true,
+        name: 'SeviyeTesti',
+        unlockedUpTo: 20,
+        placement: { at: Date.now(), score: 11, pct: 73, reach: 20, total: 15 },
+        units: {}
+      })
+    }
+  });
+  eq(run('state.unlockedUpTo'), 20, 'Seviye testiyle açılan 20. ünite yenilemede korunmalı');
+  eq(run('isUnlocked(20)'), true, '20. ünite yenilemede hâlâ açık olmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

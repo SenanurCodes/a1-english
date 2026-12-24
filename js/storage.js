@@ -208,7 +208,11 @@ class AppStore {
           }
         });
       }
-      const realUnlocked = Math.max(0, highestDone + 1);
+      const maxUnitIdx = (typeof UNITS !== 'undefined' && UNITS.length > 0) ? UNITS.length - 1 : 96;
+      const placementReach = (s.placement && Number.isFinite(Number(s.placement.reach)))
+        ? Math.max(0, Math.min(maxUnitIdx, Math.floor(Number(s.placement.reach))))
+        : 0;
+      const realUnlocked = Math.max(0, highestDone + 1, placementReach);
       const a1BossPassed = Boolean(s.a1BossPassed);
       const a2Unlocked = Boolean(s.a2Unlocked || a1BossPassed);
       const a2BossPassed = Boolean(s.a2BossPassed);
@@ -216,7 +220,7 @@ class AppStore {
       const b1BossPassed = Boolean(s.b1BossPassed);
       const b2Unlocked = Boolean(s.b2Unlocked || b1BossPassed);
       const b2BossPassed = Boolean(s.b2BossPassed);
-      let unlockedUpTo = Math.min(s.unlockedUpTo ?? 0, realUnlocked);
+      let unlockedUpTo = Math.max(placementReach, Math.min(s.unlockedUpTo ?? 0, realUnlocked));
       if (b2Unlocked) unlockedUpTo = Math.max(unlockedUpTo, 72);
       else if (b1Unlocked) unlockedUpTo = Math.max(unlockedUpTo, 52);
       else if (a2Unlocked) unlockedUpTo = Math.max(unlockedUpTo, 27);

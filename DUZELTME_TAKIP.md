@@ -2,8 +2,8 @@
 
 | Madde | Kategori | Açıklama | Durum | Commit | Test / Kanıt |
 |---|---|---|---|---|---|
-| K1 | Kritik | Gemini modellerini resmi listeden güncelle, proxy 404 mesajını düzelt, gerçek istekle doğrula | YAPILDI (canlı istek doğrulanıyor) | pending | Test 14 (14/14, 51/51, 10/10) |
-| K2 | Kritik | `js/storage.js`: seviye testiyle açılan üniteler yenilemede kilitlenmesin (`state.placement.reach`) | BEKLİYOR | - | - |
+| K1 | Kritik | Gemini modellerini resmi listeden güncelle, proxy 404 mesajını düzelt, gerçek istekle doğrula | YAPILDI | `9c7cae1` | Test 14 + Canlı `POST https://patilingo.vercel.app/api/ai` HTTP 200 (`gemini-3.5-flash-lite`) |
+| K2 | Kritik | `js/storage.js`: seviye testiyle açılan üniteler yenilemede kilitlenmesin (`state.placement.reach`) | YAPILDI | K2 commit | Test 15 (15/15, 51/51, 10/10) |
 | K3 | Kritik | Hesap silmede önce re-auth, sonra bulut verisi, sonra hesap; hata olursa yerel veriyi silme | BEKLİYOR | - | - |
 | K4 | Kritik | `js/firebase.js`: yerel e-posta oturumu (`provider: 'email'`) yenilemede misafire düşmesin | BEKLİYOR | - | - |
 | K5 | Kritik | `widget_patilingo_word.xml`: `<View>` yerine boş `<TextView>` kullan | BEKLİYOR | - | - |
