@@ -364,7 +364,9 @@ class AuthService {
       } else if (providers.includes('password') && typeof user.reauthenticateWithCredential === 'function' && typeof firebase !== 'undefined' && firebase.auth && firebase.auth.EmailAuthProvider) {
         const pwd = typeof options.password === 'string'
           ? options.password
-          : (typeof prompt === 'function' ? prompt('Güvenlik doğrulaması için mevcut şifreni gir:') : '');
+          : (typeof window !== 'undefined' && typeof window.requestPasswordReauthModal === 'function'
+            ? await window.requestPasswordReauthModal()
+            : '');
         if (!pwd || !pwd.trim()) {
           const cancelErr = new Error('Kimlik doğrulama iptal edildi. Hesabın silinmedi.');
           cancelErr.code = 'auth/reauth-cancelled';

@@ -1567,6 +1567,61 @@ test('36. Madde 4: 360px (<=420px) mobilde maskot sağ kenara sabit küçük dü
 });
 
 /* ============================================================
+   37. Madde 5: Silme doğrulamasında prompt() yerine type="password" alanlı pencere kullanılmalı
+   ============================================================ */
+test('37. Madde 5: deleteCurrentAccount prompt() çağırmamalı, type="password" alanlı modal ile doğrulama yapmalı', async () => {
+  const fbSrc = fs.readFileSync(path.join(ROOT, 'js/firebase.js'), 'utf8');
+  ok(!/\bprompt\s*\(/.test(fbSrc), 'js/firebase.js içinde prompt() çağrısı kalmamalı');
+
+  const { window, run } = createEnv();
+  run(`
+    window.__reauthLog = { promptCalled: false, receivedPwd: null, deleted: false };
+    window.prompt = () => { window.__reauthLog.promptCalled = true; return 'yasak'; };
+    window.firebase = {
+      auth: {
+        EmailAuthProvider: { credential: (email, pwd) => ({ email, pwd }) }
+      }
+    };
+    window.getFirebaseDatabase = () => null;
+    authService.auth = {
+      currentUser: {
+        uid: 'uid_pwd_modal',
+        email: 'pwd@test.com',
+        providerData: [{ providerId: 'password' }],
+        reauthenticateWithCredential: async (cred) => { window.__reauthLog.receivedPwd = cred.pwd; },
+        delete: async () => { window.__reauthLog.deleted = true; }
+      },
+      signOut: async () => {}
+    };
+    store.setAuth({ uid: 'uid_pwd_modal', email: 'pwd@test.com', displayName: 'PwdTest' }, false, 'firebase');
+  `);
+
+  // 1) Şifre modalını aç ve şifre girerek onayla
+  await new Promise(r => setTimeout(r, 20));
+  const delPromise = run('authService.deleteCurrentAccount()');
+  const passIn = window.document.getElementById('reauthPassIn');
+  ok(Boolean(passIn), 'Parola doğrulama penceresinde #reauthPassIn alanı bulunmalı');
+  eq(passIn.getAttribute('type'), 'password', '#reauthPassIn alanı type="password" olmalı');
+  passIn.value = 'gizliSifre99';
+  window.document.getElementById('reauthPassConfirmBtn').click();
+  await delPromise;
+
+  const log = run('window.__reauthLog');
+  eq(log.promptCalled, false, 'prompt() kesinlikle çağrılmamalı');
+  eq(log.receivedPwd, 'gizliSifre99', 'Modaldan girilen şifre reauthenticateWithCredential içine aktarılmalı');
+  eq(log.deleted, true, 'Doğrulama sonrası hesap silme tamamlanmalı');
+
+  // 2) Vazgeç tıklandığında hesap silinmemeli ve auth/reauth-cancelled dönmeli
+  run('window.__reauthLog.deleted = false;');
+  let cancelCode = null;
+  const cancelPromise = run('authService.deleteCurrentAccount()').catch(e => { cancelCode = e.code; });
+  window.document.getElementById('reauthPassCancelBtn').click();
+  await cancelPromise;
+  eq(cancelCode, 'auth/reauth-cancelled', 'Vazgeçilince auth/reauth-cancelled hatası dönmeli');
+  eq(run('window.__reauthLog.deleted'), false, 'Vazgeçilince hesap silinmemeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

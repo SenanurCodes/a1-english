@@ -3758,6 +3758,54 @@ function screenSettings() {
 }
 
 /* ============================================================
+   Güvenlik Doğrulaması: Parola Modalı (prompt() yerine type="password")
+   ============================================================ */
+window.requestPasswordReauthModal = function requestPasswordReauthModal() {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      closeModal();
+      resolve(val);
+    };
+    openModal(`
+      <div class="modal-head">
+        <div class="modal-emoji">🔐</div>
+        <div>
+          <h2>Güvenlik Doğrulaması</h2>
+          <p class="muted small">Hesabını kalıcı olarak silmeden önce mevcut şifreni gir.</p>
+        </div>
+      </div>
+      <div style="margin: 16px 0;">
+        <input type="password" id="reauthPassIn" class="text-input" placeholder="Mevcut şifren" autocomplete="current-password" autofocus />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="reauthPassConfirmBtn">Doğrula ve Sil</button>
+        <button type="button" class="btn btn-ghost" id="reauthPassCancelBtn">Vazgeç</button>
+      </div>
+    `);
+    const passIn = $('#reauthPassIn');
+    const confirmBtn = $('#reauthPassConfirmBtn');
+    const cancelBtn = $('#reauthPassCancelBtn');
+    const backdrop = $('#modal-root .modal-bg');
+    if (confirmBtn) confirmBtn.onclick = () => finish(passIn ? passIn.value : '');
+    if (cancelBtn) cancelBtn.onclick = () => finish(null);
+    if (passIn) {
+      passIn.onkeydown = (e) => {
+        if (e.key === 'Enter') finish(passIn.value);
+        if (e.key === 'Escape') finish(null);
+      };
+    }
+    if (backdrop) {
+      backdrop.onclick = (e) => {
+        if (e.target === backdrop) finish(null);
+      };
+    }
+  });
+};
+
+/* ============================================================
    Kullanıcı Girişi / Firebase Yetkilendirme Modalı
    ============================================================ */
 /* ============================================================
