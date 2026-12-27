@@ -337,6 +337,7 @@ class AppStore {
 
       const prevState = this._state;
       const hasProgress = st => Boolean(st && ((st.xp || 0) > 0 || Object.keys(st.units || {}).length > 0));
+      let migratedGuestProgress = false;
       if (loadedNext) {
         if (prevAuth.isGuest && !safeIsGuest && hasProgress(prevState) && hasProgress(loadedNext)) {
           const shouldMerge = typeof confirm === 'function'
@@ -379,6 +380,7 @@ class AppStore {
               units: mergedUnits,
               words: mergedWords
             };
+            migratedGuestProgress = true;
           } else {
             this._state = loadedNext;
           }
@@ -390,6 +392,19 @@ class AppStore {
         const preservedSettings = this._state.settings ? { ...this._state.settings } : defaultState().settings;
         this._state = defaultState();
         this._state.settings = preservedSettings;
+      } else if (prevAuth.isGuest && !safeIsGuest && hasProgress(prevState)) {
+        // Misafir ilerlemesi ilk kez yeni bir hesaba taşındı
+        migratedGuestProgress = true;
+      }
+
+      if (migratedGuestProgress) {
+        // Taşınan misafir verisini yedek anahtarda sakla, aktif misafir anahtarını temizle (bir kez taşıma garantisi)
+        try {
+          localStorage.setItem(`${prevKey}_backup_${Date.now()}`, JSON.stringify(prevState));
+          const cleanGuest = defaultState();
+          cleanGuest.settings = prevState.settings ? { ...prevState.settings } : cleanGuest.settings;
+          localStorage.setItem(prevKey, JSON.stringify(cleanGuest));
+        } catch (_) {}
       }
     }
 

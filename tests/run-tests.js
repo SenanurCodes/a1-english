@@ -1396,6 +1396,42 @@ test('32. D5: android-widget/res/raw/patilingo_words.json uygulamadaki ALL_WORDS
 });
 
 /* ============================================================
+   33. Madde 1: Misafir ilerlemesi bir hesaba BİR KEZ taşınmalı, yedek anahtarda saklanmalı, çıkışta misafir temiz başlamalı
+   ============================================================ */
+test('33. Madde 1: misafir -> A -> çıkış -> B akışında misafir ilerlemesi sadece A hesabına taşınır, yedeklenir ve B 0 XP başlar', async () => {
+  const { window, run, runAsync } = createEnv();
+
+  // 1. Misafir olarak 180 XP ve bir ünite kazan
+  run(`
+    state.onboarded = true;
+    state.name = 'MisafirBirKez';
+    state.xp = 180;
+    state.units = { greetings: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } };
+    saveState();
+  `);
+  eq(run('state.xp'), 180, 'Misafir başlangıç XP 180 olmalı');
+
+  // 2. Hesap A'ya giriş -> 180 XP A'ya taşınmalı
+  run(`store.setAuth({ uid: 'uid_once_a', email: 'a@once.test', displayName: 'Hesap A' }, false, 'email');`);
+  eq(run('state.xp'), 180, 'Misafir ilerlemesi Hesap A ya taşınmalı (180 XP)');
+
+  // Taşınan misafir verisi yedek anahtarda saklanmış olmalı
+  const backupKeys = Object.keys(window.localStorage).filter(k => k.startsWith('a1english_v2_profile_guest_backup_'));
+  ok(backupKeys.length >= 1, 'Taşınan misafir verisi a1english_v2_profile_guest_backup_* yedek anahtarında saklanmalı');
+  const backupData = JSON.parse(window.localStorage.getItem(backupKeys[0]));
+  eq(backupData.xp, 180, 'Yedek anahtarda taşınan 180 XP korunmalı');
+
+  // 3. Hesap A'dan çıkış -> misafir temiz başlamalı (0 XP)
+  await runAsync('authService.logout()');
+  eq(run('state.xp'), 0, 'Çıkış sonrası misafir temiz başlamalı (0 XP)');
+  eq(run('Object.keys(state.units || {}).length'), 0, 'Çıkış sonrası misafir ünite geçmişi temiz olmalı');
+
+  // 4. Hesap B'ye giriş -> B 0 XP ile başlamalı
+  run(`store.setAuth({ uid: 'uid_once_b', email: 'b@once.test', displayName: 'Hesap B' }, false, 'email');`);
+  eq(run('state.xp'), 0, 'Hesap B 0 XP ile başlamalı (misafir ilerlemesi ikinci kez taşınmamalı)');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
