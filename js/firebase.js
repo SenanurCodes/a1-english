@@ -385,7 +385,24 @@ class AuthService {
         const roomId = this.store?.state?.leagueRoomId;
         const userId = this.store?.state?.userId;
         if (roomId && userId && typeof isValidLeagueRoomId === 'function' && isValidLeagueRoomId(roomId)) {
-          await db.ref('leagues/' + roomId + '/members/' + userId).remove();
+          const memberRef = db.ref('leagues/' + roomId + '/members/' + userId);
+          let canRemoveMember = false;
+          if (typeof memberRef.once === 'function') {
+            try {
+              const snap = await memberRef.once('value');
+              const val = snap && typeof snap.val === 'function' ? snap.val() : null;
+              if (snap && typeof snap.exists === 'function' && snap.exists() && val && authUid && val.authUid === authUid) {
+                canRemoveMember = true;
+              }
+            } catch (readErr) {
+              console.warn('League member pre-check skipped during account deletion:', readErr);
+            }
+          } else {
+            canRemoveMember = true;
+          }
+          if (canRemoveMember) {
+            await memberRef.remove();
+          }
         }
       }
     }

@@ -1432,6 +1432,86 @@ test('33. Madde 1: misafir -> A -> çıkış -> B akışında misafir ilerlemesi
 });
 
 /* ============================================================
+   34. Madde 2: Hesap silme eski (authUid'siz) veya var olmayan lig üyeliği yüzünden kilitlenmemeli
+   ============================================================ */
+test('34. Madde 2: Hesap silme authUid-siz veya var olmayan lig üyeliğinde strict kuralları gevşetmeden başarılı olmalı', async () => {
+  // database.rules.json gevşetilmemiş olmalı
+  const rules = JSON.parse(fs.readFileSync(path.join(ROOT, 'database.rules.json'), 'utf8'));
+  const memberWriteRule = String(rules.rules.leagues['$roomId'].members['$memberId']['.write']);
+  ok(memberWriteRule.includes("data.child('authUid').val() == auth.uid"), 'database.rules.json lig üyesi sahiplik kuralı gevşetilmemeli');
+
+  async function runDeletionScenario(uid, roomId, memberId, existingMemberRecord) {
+    const { run, runAsync } = createEnv();
+    run(`
+      window.__delTrace = { removedPaths: [], userDeleted: false };
+      const mockDbStore = {};
+      if (${JSON.stringify(existingMemberRecord)} !== null) {
+        mockDbStore['leagues/${roomId}/members/${memberId}'] = ${JSON.stringify(existingMemberRecord)};
+      }
+      mockDbStore['users/${uid}'] = { xp: 100 };
+
+      window.firebase = {
+        auth: {
+          EmailAuthProvider: { credential: (e, p) => ({ e, p }) }
+        }
+      };
+      window.getFirebaseDatabase = () => ({
+        ref: (p) => ({
+          once: async () => {
+            const val = Object.prototype.hasOwnProperty.call(mockDbStore, p) ? mockDbStore[p] : null;
+            return { exists: () => val !== null, val: () => val };
+          },
+          remove: async () => {
+            // Strict database.rules.json simülasyonu: lig üyesi sadece mevcutsa ve authUid === uid ise silinebilir
+            if (p.startsWith('leagues/')) {
+              const rec = mockDbStore[p];
+              if (!rec || rec.authUid !== '${uid}') {
+                const err = new Error('PERMISSION_DENIED: Permission denied');
+                err.code = 'PERMISSION_DENIED';
+                throw err;
+              }
+            }
+            window.__delTrace.removedPaths.push(p);
+            delete mockDbStore[p];
+          }
+        })
+      });
+      authService.auth = {
+        currentUser: {
+          uid: '${uid}',
+          email: '${uid}@test.com',
+          providerData: [{ providerId: 'password' }],
+          reauthenticateWithCredential: async () => {},
+          delete: async () => { window.__delTrace.userDeleted = true; }
+        },
+        signOut: async () => {}
+      };
+      store.setAuth({ uid: '${uid}', email: '${uid}@test.com', displayName: 'SilTest' }, false, 'firebase');
+      state.leagueRoomId = '${roomId}';
+      state.userId = '${memberId}';
+      saveState();
+    `);
+    await runAsync(`authService.deleteCurrentAccount({ password: 'secret123' })`);
+    return run('window.__delTrace');
+  }
+
+  // Senaryo A: Eski (authUid'siz) lig üyeliği -> hesap silme kilitlenmemeli
+  const traceLegacy = await runDeletionScenario('uid_del_legacy', 'ROOM_LEGACY1', 'legacy_mem_1', { name: 'Eski', xp: 50 });
+  eq(traceLegacy.userDeleted, true, 'Eski (authUid-siz) lig üyeliği varken hesap silme tamamlanmalı');
+  ok(traceLegacy.removedPaths.includes('users/uid_del_legacy'), 'users/$uid bulut verisi silinmeli');
+
+  // Senaryo B: Var olmayan lig üyeliği -> hesap silme kilitlenmemeli
+  const traceMissing = await runDeletionScenario('uid_del_missing', 'ROOM_MISS01', 'ghost_mem_1', null);
+  eq(traceMissing.userDeleted, true, 'Var olmayan lig üyeliği varken hesap silme tamamlanmalı');
+  ok(traceMissing.removedPaths.includes('users/uid_del_missing'), 'users/$uid bulut verisi silinmeli');
+
+  // Senaryo C: Kendi authUid'sine sahip lig üyeliği -> lig üyeliği DE silinmeli
+  const traceOwned = await runDeletionScenario('uid_del_owned', 'ROOM_OWNED1', 'owned_mem_1', { name: 'Sahip', xp: 200, authUid: 'uid_del_owned' });
+  eq(traceOwned.userDeleted, true, 'Kendi lig üyeliği varken hesap silme tamamlanmalı');
+  ok(traceOwned.removedPaths.includes('leagues/ROOM_OWNED1/members/owned_mem_1'), 'Kendi authUid-li lig üyeliği silinmeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
