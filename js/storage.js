@@ -1233,63 +1233,6 @@ function myLeagueProfile() {
   };
 }
 
-// TODO: calcScoreChecksum istemci tarafında tuz (salt) içeriyor ve istemci tarafında çalışıyor; bu nedenle %100 güvenli değildir.
-// Düello/rekabet ve liderlik tablosu puan doğrulaması ileride mutlaka sunucu tarafında (Firebase Cloud Functions / backend) yapılmalıdır.
-function calcScoreChecksum(payload) {
-  const str = `${payload.n}_${payload.x}_${payload.s}_${payload.u}_A1_SALT_2026`;
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) - hash) + str.charCodeAt(i);
-    hash |= 0;
-  }
-  return Math.abs(hash).toString(36);
-}
-
-function generateShareCode() {
-  const payload = {
-    n: state.name || 'Ben',
-    x: state.xp,
-    s: normalizeStreak(currentStreak()),
-    u: normalizeUnitsDone(doneCount()),
-    m: state.mascot || 'cat',
-    t: Date.now()
-  };
-  payload.k = calcScoreChecksum(payload);
-  return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
-}
-
-function importFriendFromCode(code) {
-  try {
-    const raw = decodeURIComponent(escape(atob(code.trim())));
-    const data = JSON.parse(raw);
-    if (!data.n || typeof data.x !== 'number') throw new Error('Geçersiz kod');
-    if (data.k && data.k !== calcScoreChecksum(data)) {
-      throw new Error('Skor kodu üzerinde oynanmış veya değiştirilmiş!');
-    }
-    const mascot = (MASCOT_BY_ID && MASCOT_BY_ID[data.m]) || MASCOTS[0];
-    const existingIdx = state.friends.findIndex(f => f.name.toLowerCase() === data.n.toLowerCase());
-    const friendObj = {
-      id: existingIdx >= 0 ? state.friends[existingIdx].id : 'f_' + Date.now(),
-      name: data.n,
-      xp: Math.max(0, parseInt(data.x, 10) || 0),
-      streak: normalizeStreak(data.s),
-      unitsDone: normalizeUnitsDone(data.u),
-      mascot: mascot.id,
-      avatar: mascot.icon,
-      updatedAt: data.t
-    };
-    if (existingIdx >= 0) {
-      state.friends[existingIdx] = { ...state.friends[existingIdx], ...friendObj };
-    } else {
-      state.friends.push(friendObj);
-    }
-    saveState();
-    return data.n;
-  } catch (err) {
-    throw new Error(err.message || 'Kod okunamadı. Geçerli bir arkadaş kodu girdiğinden emin ol!');
-  }
-}
-
 function removeFriend(name) {
   state.friends = state.friends.filter(f => f.name.toLowerCase() !== name.toLowerCase());
   saveState();
@@ -1452,7 +1395,8 @@ function getLeaderboardList() {
     return list.sort((a, b) => b.xp - a.xp);
   }
 
-  return [me, ...(state.friends || []).map(f => normalizeLeagueMember(f, false))].sort((a, b) => b.xp - a.xp);
+  // Eski çevrimdışı state.friends verisi saklanır ama güncellenemeyeceği için sıralamada gösterilmez; Canlı Lig üyeleri etkilenmez.
+  return [me];
 }
 
 // Bulut Ligi Servis Fonksiyonları (Firebase Realtime Database)

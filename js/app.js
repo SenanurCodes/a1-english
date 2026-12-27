@@ -1727,7 +1727,6 @@ function renderLeaderboardView() {
   const canUseLiveLeague = typeof isFirebaseAuthenticated === 'function' ? isFirebaseAuthenticated() : false;
   const isCloud = canUseLiveLeague && !!state.leagueRoomId;
   const syncStat = typeof getLeagueSyncStatus === 'function' ? getLeagueSyncStatus() : { status: navigator.onLine ? 'synced' : 'offline', text: navigator.onLine ? '🟢 Skorlar Güncel' : '📡 Çevrimdışı' };
-  const myCode = generateShareCode();
   const inviteLink = isCloud ? `${location.origin}${location.pathname}#/leaderboard?room=${state.leagueRoomId}` : '';
 
   view().innerHTML = `
@@ -1758,7 +1757,7 @@ function renderLeaderboardView() {
         <div class="card live-promo-card">
           <span class="badge-live">🔒 ÜYELERE ÖZEL · CANLI LİG</span>
           <h3 style="margin:8px 0 6px;">Canlı Lig için Giriş Yap</h3>
-          <p class="muted small" style="margin:0 0 14px;">Canlı Lig yalnızca bulut (Firebase) hesabıyla giriş yapmış üyelere açıktır. Misafir veya yerel hesapla çalışırken aşağıdaki çevrimdışı kod paylaşımını kullanabilir ya da giriş yapıp canlı lige katılabilirsin.</p>
+          <p class="muted small" style="margin:0 0 14px;">Canlı Lig yalnızca bulut (Firebase) hesabıyla giriş yapmış üyelere açıktır. Misafir modundan çıkıp giriş yaparak arkadaşlarınla canlı lige katılabilirsin.</p>
           <div class="row-gap">
             <button class="btn btn-primary" id="leagueLoginBtn">🔐 Giriş Yap</button>
           </div>
@@ -1810,43 +1809,15 @@ function renderLeaderboardView() {
                   <div class="lb-sub muted small">🔥 ${u.streak || 0} gün · 🏅 ${u.unitsDone || 0} ünite</div>
                 </div>
                 <div class="lb-xp"><b>${u.xp}</b> <span>XP</span></div>
-                ${!u.isMe && !isCloud ? `<button class="btn btn-ghost sm delete-friend-btn" data-name="${esc(u.name)}" title="Arkadaşı Kaldır">✕</button>` : ''}
               </div>
             `).join('')}
           </div>
           ${list.length <= 1 ? `
             <div class="empty-friends-box">
-              <p class="muted small center" style="margin:0;">Henüz bu ligde başka arkadaşın yok. ${isCloud ? 'Yukarıdaki davet linkini arkadaşına göndererek birlikte yarışmaya başla! 🚀' : 'Arkadaşınla canlı lig kurarak ya da kodlaşarak rekabete katılabilirsin!'}</p>
+              <p class="muted small center" style="margin:0;">Henüz bu ligde başka arkadaşın yok. ${isCloud ? 'Yukarıdaki davet linkini arkadaşına göndererek birlikte yarışmaya başla! 🚀' : 'Arkadaşınla canlı lig kurarak rekabete katılabilirsin!'}</p>
             </div>
           ` : ''}
         </div>
-
-        <details class="card share-card" style="margin-top:14px;cursor:pointer;">
-          <summary style="font-weight:800;color:var(--text);padding:4px 0;outline:none;">📦 Çevrimdışı Arkadaş Kodu Paylaşımı (Tıkla ve Aç)</summary>
-          <p class="muted small" style="margin-top:10px;">İnternetsiz ortamlarda arkadaşınla kod paylaşarak skorunu listeye ekleyebilirsin.</p>
-
-          <div class="offline-sync-notice" style="margin:10px 0 14px;padding:12px 14px;background:color-mix(in srgb, var(--primary) 10%, var(--card-bg, #fff));border-radius:14px;border:1px solid var(--line);font-size:0.85rem;color:var(--text);line-height:1.45;">
-            💡 <b>Otomatik Senkronizasyon:</b> Çevrimdışı çalıştığında tüm XP ve ünitelerin cihazında saklanır. Cihazın internete bağlandığı anda puanların otomatik olarak buluta ve canlı lige aktarılır.
-          </div>
-
-          <div class="code-box">
-            <label class="lbl">Senin Tek Seferlik Kodun (Anlık Skor):</label>
-            <div class="type-row">
-              <input id="myShareCode" class="text-input" value="${myCode}" readonly />
-              <button class="btn btn-secondary sm" id="copyCodeBtn">${icon('copy', '', 16)} Kopyala</button>
-            </div>
-          </div>
-
-          <hr class="divider" />
-
-          <div class="code-box">
-            <label class="lbl">Arkadaşının Kodunu Ekle / Güncelle:</label>
-            <div class="type-row">
-              <input id="friendCodeIn" class="text-input" placeholder="Arkadaşının sana attığı kodu buraya yapıştır..." />
-              <button class="btn btn-secondary sm" id="importCodeBtn">${icon('check', '', 16)} Ekle / Güncelle</button>
-            </div>
-          </div>
-        </details>
       </div>
     </div>`;
 
@@ -1946,42 +1917,6 @@ function renderLeaderboardView() {
       };
     };
   }
-
-  if ($('#copyCodeBtn')) {
-    $('#copyCodeBtn').onclick = () => {
-      navigator.clipboard.writeText($('#myShareCode').value).then(() => {
-        toast('Yarışma kodun kopyalandı! 📋 Arkadaşına gönder');
-      }).catch(() => {
-        $('#myShareCode').select();
-        document.execCommand('copy');
-        toast('Kod kopyalandı! 📋');
-      });
-    };
-  }
-
-  if ($('#importCodeBtn')) {
-    $('#importCodeBtn').onclick = () => {
-      const val = $('#friendCodeIn').value.trim();
-      if (!val) return;
-      try {
-        const addedName = importFriendFromCode(val);
-        toast(`${addedName} başarıyla sıralamaya eklendi! 🎉`);
-        renderLeaderboardView();
-      } catch (err) {
-        toast(err.message);
-      }
-    };
-  }
-
-  $$('.delete-friend-btn').forEach(btn => {
-    btn.onclick = () => {
-      const name = btn.dataset.name;
-      if (confirm(`${name} sıralamadan kaldırılsın mı?`)) {
-        removeFriend(name);
-        renderLeaderboardView();
-      }
-    };
-  });
 }
 let currentLearnWorld = null;
 
@@ -3757,6 +3692,45 @@ function screenSettings() {
   }
 }
 
+window.openLocalAccountMigrationModal = function openLocalAccountMigrationModal(candidates) {
+  if (!Array.isArray(candidates) || candidates.length === 0) return;
+  openModal(`
+    <div class="modal-head">
+      <div class="modal-emoji">📦</div>
+      <div>
+        <h2>Eski Hesap İlerlemeni Seç</h2>
+        <p class="muted small">Bu cihazda birden fazla eski çevrimdışı hesap bulundu. Hangisinin ilerlemesini misafir profiline taşımak istersin? Diğer hesapların verileri silinmez.</p>
+      </div>
+    </div>
+    <div style="margin: 14px 0; display:flex; flex-direction:column; gap:8px;">
+      ${candidates.map((c, idx) => `
+        <button type="button" class="btn btn-secondary w-full justify-between legacy-acc-pick-btn" data-idx="${idx}">
+          <span><b>${esc(c.displayName)}</b> <span class="muted small">(${esc(c.email || c.uid)})</span></span>
+          <span>⭐ ${c.state?.xp || 0} XP</span>
+        </button>
+      `).join('')}
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" id="cancelLegacyPickBtn">Şimdilik Vazgeç</button>
+    </div>
+  `);
+  $$('.legacy-acc-pick-btn').forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      const picked = candidates[idx];
+      closeModal();
+      if (picked && typeof authService !== 'undefined' && authService.migrateLegacyLocalAccounts) {
+        const res = authService.migrateLegacyLocalAccounts({ chooseAccount: () => picked });
+        if (res && res.migrated) {
+          toast(`🎉 "${picked.displayName}" ilerlemesi misafir profiline taşındı.`);
+          router();
+        }
+      }
+    };
+  });
+  if ($('#cancelLegacyPickBtn')) $('#cancelLegacyPickBtn').onclick = closeModal;
+};
+
 /* ============================================================
    Güvenlik Doğrulaması: Parola Modalı (prompt() yerine type="password")
    ============================================================ */
@@ -4010,11 +3984,16 @@ function openAuthModal() {
     router();
   };
 
-  const showModalError = (msg, targetInputId = null) => {
+  const showModalError = (msg, targetInputId = null, allowGuestCta = false) => {
     const errBox = $('#modalAuthError');
     if (errBox) {
-      errBox.innerHTML = `⚠️ <b>${esc(msg)}</b>`;
+      errBox.innerHTML = `⚠️ <b>${esc(msg)}</b>${allowGuestCta ? '<div style="margin-top:8px;"><button type="button" class="btn btn-secondary sm" id="modalErrorGuestBtn">👤 Misafir Olarak Devam Et</button></div>' : ''}`;
       errBox.style.display = 'block';
+      if (allowGuestCta && $('#modalErrorGuestBtn')) {
+        $('#modalErrorGuestBtn').onclick = () => {
+          if ($('#modalGuestBtn')) $('#modalGuestBtn').click();
+        };
+      }
     }
     if (targetInputId && $(targetInputId)) {
       const el = $(targetInputId);
@@ -4085,7 +4064,7 @@ function openAuthModal() {
         router();
       }
     } catch (err) {
-      showModalError(err.message, '#modalEmailIn');
+      showModalError(err.message, '#modalEmailIn', Boolean(err && err.canContinueAsGuest));
     } finally {
       authInFlight = false;
       setAuthButtonsDisabled(false);
@@ -4114,7 +4093,7 @@ function openAuthModal() {
         router();
       }
     } catch (err) {
-      showModalError(err.message, '#modalEmailIn');
+      showModalError(err.message, '#modalEmailIn', Boolean(err && err.canContinueAsGuest));
     } finally {
       authInFlight = false;
       setAuthButtonsDisabled(false);

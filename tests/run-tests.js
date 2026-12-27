@@ -459,9 +459,9 @@ test('5. ai.js (fetch mock): 200, 429, 403, 404 fallback, NO_KEY, json temizleme
 });
 
 /* ============================================================
-   6. Auth: Doğrulama, Kayıt, Şifre Kontrolü, HATA 2 Regresyonu ve Hash Göçü
+   6. Auth: Doğrulama & Yalnızca Firebase (Ağ/Firebase Hatasında Yerel Hesap Açmaz)
    ============================================================ */
-test('6. Auth (window.firebase yokken): Geçersiz e-posta/şifre, kayıtsız e-posta reddi (HATA 2) ve SHA-256 göçü', async () => {
+test('6. Auth: Geçersiz e-posta/şifre reddi ve Firebase yokken/ağ hatasında yerel hesap açmama + misafir önerisi', async () => {
   const { run, runAsync } = createEnv();
 
   // 6.1 Geçersiz e-posta
@@ -485,58 +485,30 @@ test('6. Auth (window.firebase yokken): Geçersiz e-posta/şifre, kayıtsız e-p
   } catch (e) { err = e.message; }
   ok(err && err.includes('şifreni gir'), 'Boş şifreyle giriş reddedilmeli');
 
-  // 6.4 HATA 2 REGRESYON TESTİ: Kayıtsız e-posta ile giriş YENİ HESAP AÇMAMALI, HATA VERMELİ
-  err = null;
+  // 6.4 Firebase yokken kayıt yerel hesap açmamalı, Türkçe hata ve misafir seçeneği sunmalı
+  let regErr = null;
   try {
-    await runAsync('authService.signInWithEmail("kayitsiz_biri@test.com", "sifre123456")');
-  } catch (e) { err = e.message; }
-  ok(err && err.includes('hesap bulunamadı'), 'Kayıtsız e-posta sessizce hesap oluşturmamalı, hesap bulunamadı hatası fırlatmalı');
+    await runAsync('authService.registerWithEmail("sena@test.com", "dogruSifre123", "Sena")');
+  } catch (e) { regErr = e; }
+  ok(regErr && /misafir/i.test(regErr.message), 'Firebase yokken Türkçe hata ve misafir önerisi verilmeli');
+  eq(regErr && regErr.canContinueAsGuest, true, 'Hata nesnesi canContinueAsGuest=true taşımalı');
+  eq(run('state.auth.isGuest'), true, 'Yerel hesap açılmamalı, kullanıcı misafir kalmalı');
+  eq(run('localStorage.getItem("patilingo_local_accounts")'), null, 'patilingo_local_accounts oluşturulmamalı');
 
-  // 6.5 Kayıt sonrası doğru şifreyle giriş
-  const registeredUser = await runAsync('authService.registerWithEmail("sena@test.com", "dogruSifre123", "Sena")');
-  eq(registeredUser.email, "sena@test.com");
-  eq(run('state.auth.isGuest'), false);
-
-  // Yanlış şifre reddi
-  err = null;
+  // 6.5 Ağ hatasında giriş yerel hesaba düşmemeli
+  run(`
+    window.firebase = { apps: [{}], auth: () => ({}) };
+    authService.auth = {
+      signInWithEmailAndPassword: async () => { const e = new Error('Network'); e.code = 'auth/network-request-failed'; throw e; }
+    };
+  `);
+  let netErr = null;
   try {
-    await runAsync('authService.signInWithEmail("sena@test.com", "yanlisSifre")');
-  } catch (e) { err = e.message; }
-  ok(err && err.includes('hatalı'), 'Yanlış şifre reddedilmeli');
-
-  // Doğru şifreyle oturum açma
-  const signedUser = await runAsync('authService.signInWithEmail("sena@test.com", "dogruSifre123")');
-  eq(signedUser.displayName, 'Sena');
-  eq(run('state.auth.isGuest'), false);
-
-  // 6.6 Eski hash formatından (legacy 32-bit) yeni SHA-256 + salt formatına otomatik geçiş
-  const legacyPassword = 'eskiSifre123';
-  const legacyHash = run(`authService._legacyHashStr("${legacyPassword}")`);
-
-  // LocalStorage içine eski formatta hesap ekle
-  const localAccs = run('authService._getLocalAccounts()');
-  localAccs['legacy@test.com'] = {
-    uid: 'u_legacy_test',
-    email: 'legacy@test.com',
-    displayName: 'Eski Kullanıcı',
-    passHash: legacyHash,
-    createdAt: 1000
-  };
-  run(`authService._saveLocalAccounts(${JSON.stringify(localAccs)})`);
-
-  // Eski hesapla giriş yap
-  const legacyLoginUser = await runAsync('authService.signInWithEmail("legacy@test.com", "eskiSifre123")');
-  eq(legacyLoginUser.email, 'legacy@test.com');
-
-  // Hesabın yeni formata (salt + SHA-256) taşındığını doğrula
-  const updatedAccs = run('authService._getLocalAccounts()');
-  const migratedAcc = updatedAccs['legacy@test.com'];
-  ok(migratedAcc.salt && migratedAcc.salt.length === 32, 'Eski hesap yeni kullanıcı tuzu (salt) kazanmalı');
-  ok(typeof migratedAcc.passHash === 'string' && migratedAcc.passHash.length === 64, 'Eski 32-bit hash 64 karakter SHA-256 hash\'e dönüştürülmeli');
-
-  // Güncellenmiş yeni formatla tekrar sorunsuz giriş yapılabilmeli
-  const secondLogin = await runAsync('authService.signInWithEmail("legacy@test.com", "eskiSifre123")');
-  eq(secondLogin.email, 'legacy@test.com');
+    await runAsync('authService.signInWithEmail("sena@test.com", "dogruSifre123")');
+  } catch (e) { netErr = e; }
+  ok(netErr && /misafir/i.test(netErr.message), 'Ağ hatasında Türkçe hata ve misafir önerisi verilmeli');
+  eq(netErr && netErr.canContinueAsGuest, true, 'Ağ hatasında canContinueAsGuest=true olmalı');
+  eq(run('state.auth.isGuest'), true, 'Ağ hatasında yerel hesaba düşülmemeli');
 });
 
 /* ============================================================
@@ -983,39 +955,100 @@ test('16. K3: Hesap silme önce re-auth, sonra bulut, sonra hesap silmeli; hata 
 });
 
 /* ============================================================
-   17. K4: Yerel e-posta oturumu (provider: 'email') yenilemede misafire düşmemeli
+   17. Eski Yerel E-posta Hesaplarının Misafir Profiline Güvenli Taşınması (Tekli, Çakışmalı, Çoklu)
    ============================================================ */
-test('17. K4: Firebase onAuthStateChanged(null) yerel email oturumunu misafire düşürmemeli', () => {
-  const { run } = createEnv({
-    localStorage: {
-      a1english_v1: JSON.stringify({
-        schemaVersion: 1,
-        onboarded: true,
-        name: 'YerelUye',
-        auth: {
-          isGuest: false,
-          provider: 'email',
-          user: { uid: 'u_local_1', email: 'yerel@test.com', displayName: 'YerelUye' }
-        }
-      })
-    }
-  });
-  run(`
-    let authCb = null;
-    window.firebase = {
-      apps: [],
-      initializeApp: () => { window.firebase.apps.push({}); },
-      auth: Object.assign(
-        () => ({ onAuthStateChanged: (cb) => { authCb = cb; } }),
-        { GoogleAuthProvider: function() {} }
-      )
-    };
-    authService._init();
-    if (authCb) authCb(null);
-  `);
-  eq(run('state.auth.isGuest'), false, 'Yerel email oturumu isGuest=false olarak korunmalı');
-  eq(run('state.auth.provider'), 'email', 'Provider email olarak korunmalı');
-  eq(run('state.auth.user.email'), 'yerel@test.com', 'Kullanıcı e-postası silinmemeli');
+test('17. Eski yerel hesap taşıma: misafire taşıma, misafir çakışmasında sorma, çoklu hesapta seçim ve şifre özetlerini sonra temizleme', async () => {
+  // 17.1 Tek yerel hesap -> misafir profiline otomatik taşınır, şifre özeti temizlenir, ilk Firebase girişte BİR KEZ aktarılır
+  {
+    const env1 = createEnv({
+      localStorage: {
+        patilingo_local_accounts: JSON.stringify({
+          'ali@yerel.test': { uid: 'u_ali_1', email: 'ali@yerel.test', displayName: 'Ali', salt: 's1', passHash: 'hash1' }
+        }),
+        a1english_v1: JSON.stringify({
+          schemaVersion: 1,
+          onboarded: true,
+          name: 'Ali',
+          xp: 320,
+          units: { greetings: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } },
+          auth: { isGuest: false, provider: 'email', user: { uid: 'u_ali_1', email: 'ali@yerel.test', displayName: 'Ali' } }
+        })
+      }
+    });
+    eq(env1.run('state.auth.isGuest'), true, 'Eski yerel oturum misafir profiline taşınmış olmalı');
+    eq(env1.run('state.xp'), 320, 'Eski yerel hesabın 320 XP ilerlemesi misafirde korunmalı');
+    eq(env1.run('Boolean(state.units.greetings && state.units.greetings.done)'), true, 'Ünite ilerlemesi misafire taşınmalı');
+    eq(env1.run('localStorage.getItem("patilingo_local_accounts")'), null, 'Taşıma başarılı olunca şifre özetleri temizlenmeli');
+
+    // İlk Firebase girişte hesaba BİR KEZ aktarılmalı; çıkış -> B 0 XP olmalı
+    env1.run(`store.setAuth({ uid: 'fb_ali', email: 'ali@fb.test', displayName: 'Ali' }, false, 'firebase');`);
+    eq(env1.run('state.xp'), 320, 'Misafirdeki 320 XP ilk Firebase hesabına taşınmalı');
+    await env1.runAsync('authService.logout()');
+    env1.run(`store.setAuth({ uid: 'fb_b', email: 'b@fb.test', displayName: 'B' }, false, 'firebase');`);
+    eq(env1.run('state.xp'), 0, 'İkinci Firebase hesabı 0 XP başlamalı');
+  }
+
+  // 17.2 Misafirde zaten ilerleme varsa kullanıcıya sor; iptal ederse şifre özetini temizleme; onaylarsa birleştir ve temizle
+  {
+    const env2 = createEnv();
+    env2.run(`
+      localStorage.setItem('a1english_v2_profile_guest', JSON.stringify({
+        ...defaultState(), onboarded: true, name: 'Misafir', xp: 120,
+        units: { numbers: { done: true, best: 90, attempts: 1, correct: 9, total: 10 } }
+      }));
+      localStorage.setItem('patilingo_local_accounts', JSON.stringify({
+        'eski@yerel.test': { uid: 'u_eski_2', email: 'eski@yerel.test', displayName: 'Eski', salt: 's2', passHash: 'hash2' }
+      }));
+      localStorage.setItem('a1english_v2_profile_u_eski_2', JSON.stringify({
+        ...defaultState(), onboarded: true, name: 'Eski', xp: 250,
+        units: { greetings: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } }
+      }));
+    `);
+
+    const declined = env2.run('authService.migrateLegacyLocalAccounts({ confirmMerge: () => false })');
+    eq(declined.migrated, false, 'Kullanıcı birleştirmeyi reddedince taşıma iptal edilmeli');
+    ok(Boolean(env2.run('localStorage.getItem("patilingo_local_accounts")')), 'Taşıma iptal edildiyse şifre özetleri henüz silinmemeli');
+
+    const accepted = env2.run('authService.migrateLegacyLocalAccounts({ confirmMerge: () => true })');
+    eq(accepted.migrated, true, 'Kullanıcı onaylayınca taşıma başarılı olmalı');
+    eq(env2.run('state.xp'), 250, 'Birleştirme sonrası en yüksek XP (250) korunmalı');
+    eq(env2.run('Boolean(state.units.greetings && state.units.numbers)'), true, 'Her iki ünite ilerlemesi de korunmalı');
+    eq(env2.run('localStorage.getItem("patilingo_local_accounts")'), null, 'Taşıma başarılı olduktan sonra şifre özetleri temizlenmeli');
+  }
+
+  // 17.3 Cihazda birden fazla yerel hesap varsa ilerlemeleri karıştırma; hangisinin taşınacağını sor; diğerlerini silme
+  {
+    const env3 = createEnv();
+    env3.run(`
+      localStorage.setItem('patilingo_local_accounts', JSON.stringify({
+        'hesap1@loc.test': { uid: 'u_multi_1', email: 'hesap1@loc.test', displayName: 'HesapBir', salt: 's1', passHash: 'h1' },
+        'hesap2@loc.test': { uid: 'u_multi_2', email: 'hesap2@loc.test', displayName: 'HesapIki', salt: 's2', passHash: 'h2' }
+      }));
+      localStorage.setItem('a1english_v2_profile_u_multi_1', JSON.stringify({
+        ...defaultState(), onboarded: true, name: 'HesapBir', xp: 400,
+        units: { greetings: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } }
+      }));
+      localStorage.setItem('a1english_v2_profile_u_multi_2', JSON.stringify({
+        ...defaultState(), onboarded: true, name: 'HesapIki', xp: 190,
+        units: { numbers: { done: true, best: 95, attempts: 1, correct: 9, total: 10 } }
+      }));
+    `);
+
+    // Kullanıcı vazgeçerse hiçbir şey taşınmamalı ve şifre özetleri temizlenmemeli
+    const cancelled = env3.run('authService.migrateLegacyLocalAccounts({ chooseAccount: () => null })');
+    eq(cancelled.migrated, false, 'Seçim iptal edilirse taşıma yapılmamalı');
+    ok(Boolean(env3.run('localStorage.getItem("patilingo_local_accounts")')), 'Seçim iptal edilince şifre özetleri temizlenmemeli');
+
+    // Kullanıcı HesapIki'yi seçer -> yalnızca HesapIki taşınır, HesapBir karışmaz ve silinmez
+    const res = env3.run('authService.migrateLegacyLocalAccounts({ chooseAccount: list => list.find(c => c.uid === "u_multi_2") })');
+    eq(res.migrated, true, 'Seçilen hesap başarıyla taşınmalı');
+    eq(env3.run('state.xp'), 190, 'Yalnızca seçilen HesapIki (190 XP) taşınmalı, HesapBir (400 XP) ile karıştırılmamalı');
+    eq(env3.run('Boolean(state.units.numbers)'), true, 'Seçilen hesabın numbers ünitesi taşınmalı');
+    eq(env3.run('Boolean(state.units.greetings)'), false, 'Diğer hesabın greetings ünitesi karıştırılmamalı');
+    const preservedOther = JSON.parse(env3.run('localStorage.getItem("a1english_v2_profile_u_multi_1")'));
+    eq(preservedOther.xp, 400, 'Seçilmeyen diğer hesabın verisi (400 XP) silinmeden korunmalı');
+    eq(env3.run('localStorage.getItem("patilingo_local_accounts")'), null, 'Taşıma başarılı olunca şifre özetleri temizlenmeli');
+  }
 });
 
 /* ============================================================
@@ -1153,7 +1186,7 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
 
   // Hesap A giriş yapar ve 450 XP kazanır
   run(`
-    store.setAuth({ uid: 'uid_alice', email: 'alice@test.com', displayName: 'Alice' }, false, 'email');
+    store.setAuth({ uid: 'uid_alice', email: 'alice@test.com', displayName: 'Alice' }, false, 'firebase');
     state.onboarded = true;
     state.name = 'Alice';
     state.xp = 450;
@@ -1168,7 +1201,7 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
 
   // Hesap B giriş yapar -> kendi sıfır/ayrı ilerlemesiyle başlamalı, 120 XP kazanmalı
   run(`
-    store.setAuth({ uid: 'uid_bob', email: 'bob@test.com', displayName: 'Bob' }, false, 'email');
+    store.setAuth({ uid: 'uid_bob', email: 'bob@test.com', displayName: 'Bob' }, false, 'firebase');
     state.onboarded = true;
     state.name = 'Bob';
     state.xp = 120;
@@ -1179,7 +1212,7 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
   // Bob çıkış yapar, Alice tekrar giriş yapar -> Alice'in 450 XP verisi silinmemiş ve geri gelmiş olmalı
   await runAsync('authService.logout()');
   run(`
-    store.setAuth({ uid: 'uid_alice', email: 'alice@test.com', displayName: 'Alice' }, false, 'email');
+    store.setAuth({ uid: 'uid_alice', email: 'alice@test.com', displayName: 'Alice' }, false, 'firebase');
   `);
   eq(run('state.xp'), 450, 'Alice tekrar giriş yapınca 450 XP verisi korunmuş olmalı');
   eq(run('state.units.greetings.done'), true, 'Alice ünite ilerlemesi korunmuş olmalı');
@@ -1194,7 +1227,7 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
       state.units = { greetings: { done: true, best: 90, attempts: 1, correct: 9, total: 10 } };
       saveState();
       // 1) Yeni hesaba ilk giriş -> misafir ilerlemesi taşınmalı
-      store.setAuth({ uid: 'uid_yeni', email: 'yeni@test.com', displayName: 'Yeni' }, false, 'email');
+      store.setAuth({ uid: 'uid_yeni', email: 'yeni@test.com', displayName: 'Yeni' }, false, 'firebase');
     `);
     eq(env2.run('state.xp'), 180, 'Misafir ilk kez yeni hesaba girince 180 XP taşınmalı');
 
@@ -1203,7 +1236,7 @@ test('24. O5: Hesap bazında yerel veri ayrımı (çıkışta karışmaz, tekrar
     env2.run('state.xp = 220; state.units = { numbers: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } }; saveState();');
     let asked = false;
     env2.window.confirm = () => { asked = true; return true; }; // Birleştirmeyi onayla
-    env2.run('store.setAuth({ uid: "uid_yeni", email: "yeni@test.com", displayName: "Yeni" }, false, "email");');
+    env2.run('store.setAuth({ uid: "uid_yeni", email: "yeni@test.com", displayName: "Yeni" }, false, "firebase");');
     eq(asked, true, 'Hesabın kendi verisi varken kullanıcıya birleştirme sorulmalı');
     eq(env2.run('state.xp'), 220, 'Birleştirme onaylanınca en yüksek XP (220) korunmalı');
     eq(env2.run('Boolean(state.units.greetings && state.units.numbers)'), true, 'Birleştirme sonrası her iki ünite de korunmalı');
@@ -1412,7 +1445,7 @@ test('33. Madde 1: misafir -> A -> çıkış -> B akışında misafir ilerlemesi
   eq(run('state.xp'), 180, 'Misafir başlangıç XP 180 olmalı');
 
   // 2. Hesap A'ya giriş -> 180 XP A'ya taşınmalı
-  run(`store.setAuth({ uid: 'uid_once_a', email: 'a@once.test', displayName: 'Hesap A' }, false, 'email');`);
+  run(`store.setAuth({ uid: 'uid_once_a', email: 'a@once.test', displayName: 'Hesap A' }, false, 'firebase');`);
   eq(run('state.xp'), 180, 'Misafir ilerlemesi Hesap A ya taşınmalı (180 XP)');
 
   // Taşınan misafir verisi yedek anahtarda saklanmış olmalı
@@ -1427,7 +1460,7 @@ test('33. Madde 1: misafir -> A -> çıkış -> B akışında misafir ilerlemesi
   eq(run('Object.keys(state.units || {}).length'), 0, 'Çıkış sonrası misafir ünite geçmişi temiz olmalı');
 
   // 4. Hesap B'ye giriş -> B 0 XP ile başlamalı
-  run(`store.setAuth({ uid: 'uid_once_b', email: 'b@once.test', displayName: 'Hesap B' }, false, 'email');`);
+  run(`store.setAuth({ uid: 'uid_once_b', email: 'b@once.test', displayName: 'Hesap B' }, false, 'firebase');`);
   eq(run('state.xp'), 0, 'Hesap B 0 XP ile başlamalı (misafir ilerlemesi ikinci kez taşınmamalı)');
 });
 
@@ -1512,11 +1545,16 @@ test('34. Madde 2: Hesap silme authUid-siz veya var olmayan lig üyeliğinde str
 });
 
 /* ============================================================
-   35. Madde 3: Canlı Lig yalnızca Firebase ile giriş yapmış üyelere açık olmalı; misafir ve yerel hesaba "Giriş Yap" gösterilmeli
+   35. Madde 3 & B: Canlı Lig yalnızca Firebase üyesine açık, çevrimdışı arkadaş kodu paneli kaldırılmış, eski state.friends sıralamada gizli
    ============================================================ */
-test('35. Madde 3: Canlı Lig misafir ve yerel (email) hesaba kapalı olup "Giriş Yap" göstermeli, sadece Firebase üyesine açık olmalı', async () => {
+test('35. Madde 3 & B: Canlı Lig misafire "Giriş Yap" göstermeli, çevrimdışı arkadaş kodu paneli kaldırılmış olmalı ve eski state.friends sıralamada görünmemeli', async () => {
   const { window, run, runAsync } = createEnv();
-  run('state.onboarded = true; state.name = "MisafirTest"; window.__patilingoAppStarted = true;');
+  run(`
+    state.onboarded = true;
+    state.name = "MisafirTest";
+    state.friends = [{ id: 'f_old', name: 'DonmusArkadas', xp: 999, streak: 5, unitsDone: 4, avatar: '🐱' }];
+    window.__patilingoAppStarted = true;
+  `);
 
   // 1. Misafir -> #/leaderboard
   window.location.hash = '#/leaderboard';
@@ -1527,22 +1565,36 @@ test('35. Madde 3: Canlı Lig misafir ve yerel (email) hesaba kapalı olup "Giri
   ok(Boolean(guestLoginBtn), 'Misafirde Canlı Lig kartında #leagueLoginBtn bulunmalı');
   ok(/Giriş Yap/i.test(guestLoginBtn.textContent), 'Misafirde buton metni "Giriş Yap" içermeli');
 
+  // Çevrimdışı Arkadaş Kodu Paylaşımı paneli ve fonksiyonları kaldırılmış olmalı
+  eq(Boolean(window.document.querySelector('.share-card')), false, 'Çevrimdışı Arkadaş Kodu Paylaşımı paneli kaldırılmış olmalı');
+  eq(Boolean(window.document.getElementById('myShareCode')), false, '#myShareCode alanı kaldırılmış olmalı');
+  eq(run('typeof generateShareCode'), 'undefined', 'generateShareCode kaldırılmış olmalı');
+  eq(run('typeof importFriendFromCode'), 'undefined', 'importFriendFromCode kaldırılmış olmalı');
+
+  // Eski state.friends saklanmalı ama sıralamada gösterilmemeli
+  eq(run('state.friends.length'), 1, 'Eski state.friends verisi silinmeden saklanmalı');
+  const lb = run('getLeaderboardList()');
+  eq(lb.length, 1, 'Eski state.friends sıralamada gösterilmemeli');
+  eq(lb[0].isMe, true, 'Sıralamada yalnızca kullanıcı görünmeli');
+
   let guestCreateErr = '';
   try { await runAsync('createCloudLeague()'); } catch (e) { guestCreateErr = e.message; }
   ok(/Giriş yap|Firebase/i.test(guestCreateErr), 'Misafir createCloudLeague çağrısında giriş hatası almalı');
 
-  // 2. Yerel hesap (provider: 'email') -> #/leaderboard
-  run(`store.setAuth({ uid: 'local_1', email: 'yerel@test.com', displayName: 'Yerel' }, false, 'email');`);
-  window.router();
-  eq(Boolean(window.document.getElementById('createLeagueBtn')), false, 'Yerel hesapta Yeni Canlı Lig Kur butonu görünmemeli');
-  ok(Boolean(window.document.getElementById('leagueLoginBtn')), 'Yerel hesapta Canlı Lig kartında #leagueLoginBtn bulunmalı');
+  // 2. Firebase ile giriş yapmış üye (provider: 'firebase') -> #/leaderboard ve Canlı Lig üyeleri etkilenmemeli
+  run(`
+    store.setAuth({ uid: 'fb_uid_1', email: 'fb@test.com', displayName: 'BulutÜye' }, false, 'firebase');
+    state.onboarded = true;
+    state.leagueRoomId = 'room_live1';
+    state.leagueMembers = {
+      u_peer: { id: 'u_peer', name: 'CanliRakip', xp: 500, streak: 3, unitsDone: 6, avatar: '🦊', authUid: 'fb_uid_2' }
+    };
+    saveState();
+  `);
+  const liveLb = run('getLeaderboardList()');
+  eq(liveLb.some(m => m.name === 'CanliRakip'), true, 'Canlı Lig üyeleri (leagueMembers) etkilenmeden sıralamada görünmeli');
 
-  let localJoinErr = '';
-  try { await runAsync('joinCloudLeague("ROOM_VALID1")'); } catch (e) { localJoinErr = e.message; }
-  ok(/Giriş yap|Firebase/i.test(localJoinErr), 'Yerel hesap joinCloudLeague çağrısında giriş hatası almalı');
-
-  // 3. Firebase ile giriş yapmış üye (provider: 'firebase') -> #/leaderboard
-  run(`store.setAuth({ uid: 'fb_uid_1', email: 'fb@test.com', displayName: 'BulutÜye' }, false, 'firebase'); state.onboarded = true; saveState();`);
+  run('state.leagueRoomId = null; state.leagueMembers = {}; saveState();');
   window.location.hash = '#/leaderboard';
   window.router();
   eq(Boolean(window.document.getElementById('createLeagueBtn')), true, 'Firebase üyesinde Yeni Canlı Lig Kur butonu görünmeli');

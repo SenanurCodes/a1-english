@@ -59,7 +59,7 @@ class AuthService {
             }, false, user.providerData?.[0]?.providerId || 'firebase');
           } else {
             // Çıkış yapıldıysa misafir moduna al
-            if (!this.store.state.auth.isGuest && this.store.state.auth.provider !== 'email') {
+            if (!this.store.state.auth.isGuest) {
               this.store.setAuth(null, true, 'guest');
             }
           }
@@ -67,6 +67,13 @@ class AuthService {
       }
     } catch (e) {
       console.warn('Firebase init notice:', e.message);
+    }
+
+    // Eski yerel e-posta hesapları varsa misafir profiline güvenli biçimde taşı
+    try {
+      this.migrateLegacyLocalAccounts();
+    } catch (e) {
+      console.warn('Legacy local account migration notice:', e.message);
     }
   }
 
@@ -117,7 +124,7 @@ class AuthService {
     }
   }
 
-  // E-posta & Şifre ile Kayıt
+  // E-posta & Şifre ile Kayıt (Yalnızca Firebase)
   async registerWithEmail(email, password, displayName) {
     const cleanEmail = (email || '').trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
@@ -129,70 +136,56 @@ class AuthService {
 
     const name = (displayName || '').trim() || cleanEmail.split('@')[0];
 
-    // 1. Firebase yapılandırılmışsa doğrudan Firebase ile kaydet
-    if (this.isConfigured() && this.auth) {
-      try {
-        const res = await this.auth.createUserWithEmailAndPassword(cleanEmail, password);
-        if (res.user) {
-          await res.user.updateProfile({ displayName: name }).catch(() => {});
-          const u = {
-            uid: res.user.uid,
-            email: cleanEmail,
-            displayName: name,
-            photoURL: null
-          };
-          this.store.setAuth(u, false, 'firebase');
-          return u;
-        }
-      } catch (fbErr) {
-        // Firebase doğrulama ve hesap hatalarını kullanıcıya açıkça ilet
-        if (fbErr.code === 'auth/email-already-in-use') {
-          throw new Error('Bu e-posta adresi zaten kayıtlı. Lütfen giriş yap.');
-        }
-        if (fbErr.code === 'auth/weak-password') {
-          throw new Error('Şifreniz çok zayıf. Lütfen en az 6 karakterli bir şifre seçin.');
-        }
-        if (fbErr.code === 'auth/invalid-email') {
-          throw new Error('Geçersiz bir e-posta adresi girdin.');
-        }
-        if (fbErr.code === 'auth/operation-not-allowed' || fbErr.code === 'auth/unauthorized-domain') {
-          console.warn('Firebase auth sağlayıcısı henüz aktif değil, yerel çevrimdışı hesaba geçiliyor:', fbErr.message);
-        } else if (fbErr.code !== 'auth/network-request-failed') {
-          throw new Error(fbErr.message || 'Kayıt işlemi tamamlanamadı.');
-        }
-        console.warn('Firebase ağ/sağlayıcı durumu (çevrimdışı yerel hesaba geçiliyor):', fbErr.message);
+    if (!this.isConfigured() || !this.auth) {
+      this._init();
+    }
+    if (!this.isConfigured() || !this.auth) {
+      const err = new Error('Bulut bağlantısı şu an kullanılamıyor. İnternet bağlantını kontrol et veya misafir olarak devam et.');
+      err.code = 'auth/firebase-unavailable';
+      err.canContinueAsGuest = true;
+      throw err;
+    }
+
+    try {
+      const res = await this.auth.createUserWithEmailAndPassword(cleanEmail, password);
+      if (res.user) {
+        await res.user.updateProfile({ displayName: name }).catch(() => {});
+        const u = {
+          uid: res.user.uid,
+          email: cleanEmail,
+          displayName: name,
+          photoURL: null
+        };
+        this.store.setAuth(u, false, 'firebase');
+        return u;
       }
+      throw new Error('Kayıt işlemi tamamlanamadı.');
+    } catch (fbErr) {
+      if (fbErr.code === 'auth/email-already-in-use') {
+        throw new Error('Bu e-posta adresi zaten kayıtlı. Lütfen giriş yap.');
+      }
+      if (fbErr.code === 'auth/weak-password') {
+        throw new Error('Şifreniz çok zayıf. Lütfen en az 6 karakterli bir şifre seçin.');
+      }
+      if (fbErr.code === 'auth/invalid-email') {
+        throw new Error('Geçersiz bir e-posta adresi girdin.');
+      }
+      if (
+        fbErr.code === 'auth/network-request-failed' ||
+        fbErr.code === 'auth/operation-not-allowed' ||
+        fbErr.code === 'auth/unauthorized-domain' ||
+        fbErr.code === 'auth/internal-error'
+      ) {
+        const netErr = new Error('İnternet bağlantısı veya bulut servisi şu an kullanılamıyor. İstersen misafir olarak devam edebilirsin.');
+        netErr.code = fbErr.code;
+        netErr.canContinueAsGuest = true;
+        throw netErr;
+      }
+      throw new Error(fbErr.message || 'Kayıt işlemi tamamlanamadı.');
     }
-
-    // 2. Yalnızca ağ erişimi yokken yerel çevrimdışı hesap aç
-    const uId = 'u_' + Math.abs(this._legacyHashStr(cleanEmail + '_' + Date.now()));
-    const localUser = {
-      uid: uId,
-      email: cleanEmail,
-      displayName: name,
-      photoURL: null,
-      createdAt: Date.now()
-    };
-
-    const salt = this._generateSalt();
-    const passHash = await this._hashPassword(password, salt);
-
-    const accs = this._getLocalAccounts();
-    if (accs[cleanEmail]) {
-      throw new Error('Bu e-posta adresi zaten kayıtlı. Lütfen giriş yap.');
-    }
-    accs[cleanEmail] = {
-      ...localUser,
-      salt,
-      passHash
-    };
-    this._saveLocalAccounts(accs);
-
-    this.store.setAuth(localUser, false, 'email');
-    return localUser;
   }
 
-  // E-posta & Şifre ile Giriş
+  // E-posta & Şifre ile Giriş (Yalnızca Firebase)
   async signInWithEmail(email, password) {
     const cleanEmail = (email || '').trim().toLowerCase();
     if (!cleanEmail || !cleanEmail.includes('@')) {
@@ -202,130 +195,55 @@ class AuthService {
       throw new Error('Lütfen şifreni gir.');
     }
 
-    // 1. Firebase üzerinden giriş yap
-    if (this.isConfigured() && this.auth) {
-      try {
-        const res = await this.auth.signInWithEmailAndPassword(cleanEmail, password);
-        if (res.user) {
-          const u = {
-            uid: res.user.uid,
-            email: cleanEmail,
-            displayName: res.user.displayName || cleanEmail.split('@')[0],
-            photoURL: res.user.photoURL
-          };
-          this.store.setAuth(u, false, 'firebase');
-          return u;
-        }
-      } catch (fbErr) {
-        if (fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/invalid-credential') {
-          throw new Error('E-posta veya şifre hatalı.');
-        }
-        if (fbErr.code === 'auth/user-not-found') {
-          // Firebase'de hesap yoksa yerel hesap listesine bak
-          const accs = this._getLocalAccounts();
-          if (!accs[cleanEmail]) {
-            throw new Error('Bu e-posta adresine ait bir hesap bulunamadı. Lütfen önce kayıt ol.');
-          }
-        } else if (fbErr.code === 'auth/invalid-email') {
-          throw new Error('Geçersiz bir e-posta adresi girdin.');
-        } else if (fbErr.code === 'auth/user-disabled') {
-          throw new Error('Bu kullanıcı hesabı devre dışı bırakılmış.');
-        } else if (fbErr.code === 'auth/operation-not-allowed' || fbErr.code === 'auth/unauthorized-domain') {
-          console.warn('Firebase auth sağlayıcısı henüz aktif değil veya yetkisiz alan adı, yerel hesap kontrol ediliyor:', fbErr.message);
-        } else if (fbErr.code !== 'auth/network-request-failed') {
-          throw new Error(fbErr.message || 'Giriş yapılamadı.');
-        }
-        console.warn('Firebase giriş kontrolü:', fbErr.code || fbErr.message);
+    if (!this.isConfigured() || !this.auth) {
+      this._init();
+    }
+    if (!this.isConfigured() || !this.auth) {
+      const err = new Error('Bulut bağlantısı şu an kullanılamıyor. İnternet bağlantını kontrol et veya misafir olarak devam et.');
+      err.code = 'auth/firebase-unavailable';
+      err.canContinueAsGuest = true;
+      throw err;
+    }
+
+    try {
+      const res = await this.auth.signInWithEmailAndPassword(cleanEmail, password);
+      if (res.user) {
+        const u = {
+          uid: res.user.uid,
+          email: cleanEmail,
+          displayName: res.user.displayName || cleanEmail.split('@')[0],
+          photoURL: res.user.photoURL
+        };
+        this.store.setAuth(u, false, 'firebase');
+        return u;
       }
-    }
-
-    // 2. Çevrimdışı veya yerel hesap listesinde varsa şifreyi kontrol et
-    const accs = this._getLocalAccounts();
-    const existing = accs[cleanEmail];
-    if (!existing) {
-      throw new Error('Bu e-posta adresine ait bir hesap bulunamadı. Lütfen önce kayıt ol.');
-    }
-
-    let isPasswordCorrect = false;
-    let needsMigration = false;
-
-    if (existing.salt && existing.passHash) {
-      // Modern SHA-256 + salt formatı
-      const computedHash = await this._hashPassword(password, existing.salt);
-      if (computedHash === existing.passHash) {
-        isPasswordCorrect = true;
+      throw new Error('Giriş yapılamadı.');
+    } catch (fbErr) {
+      if (fbErr.code === 'auth/wrong-password' || fbErr.code === 'auth/invalid-credential') {
+        throw new Error('E-posta veya şifre hatalı.');
       }
-    } else if (existing.passHash !== undefined) {
-      // Eski (legacy) 32-bit hash kontrolü
-      const legacy = this._legacyHashStr(password);
-      if (existing.passHash === legacy || String(existing.passHash) === String(legacy)) {
-        isPasswordCorrect = true;
-        needsMigration = true;
+      if (fbErr.code === 'auth/user-not-found') {
+        throw new Error('Bu e-posta adresine ait bir hesap bulunamadı. Lütfen önce kayıt ol.');
       }
+      if (fbErr.code === 'auth/invalid-email') {
+        throw new Error('Geçersiz bir e-posta adresi girdin.');
+      }
+      if (fbErr.code === 'auth/user-disabled') {
+        throw new Error('Bu kullanıcı hesabı devre dışı bırakılmış.');
+      }
+      if (
+        fbErr.code === 'auth/network-request-failed' ||
+        fbErr.code === 'auth/operation-not-allowed' ||
+        fbErr.code === 'auth/unauthorized-domain' ||
+        fbErr.code === 'auth/internal-error'
+      ) {
+        const netErr = new Error('İnternet bağlantısı veya bulut servisi şu an kullanılamıyor. İstersen misafir olarak devam edebilirsin.');
+        netErr.code = fbErr.code;
+        netErr.canContinueAsGuest = true;
+        throw netErr;
+      }
+      throw new Error(fbErr.message || 'Giriş yapılamadı.');
     }
-
-    if (!isPasswordCorrect) {
-      throw new Error('E-posta veya şifre hatalı.');
-    }
-
-    // Eski formattan yeni SHA-256 + salt formatına otomatik geçiş
-    if (needsMigration) {
-      const newSalt = this._generateSalt();
-      existing.salt = newSalt;
-      existing.passHash = await this._hashPassword(password, newSalt);
-      this._saveLocalAccounts(accs);
-    }
-
-    const u = {
-      uid: existing.uid,
-      email: cleanEmail,
-      displayName: existing.displayName || cleanEmail.split('@')[0],
-      photoURL: null
-    };
-    this.store.setAuth(u, false, 'email');
-    return u;
-  }
-
-  _generateSalt() {
-    const arr = new Uint8Array(16);
-    const cryptoObj = (typeof window !== 'undefined' && window.crypto) || (typeof crypto !== 'undefined' ? crypto : null);
-    if (cryptoObj && typeof cryptoObj.getRandomValues === 'function') {
-      cryptoObj.getRandomValues(arr);
-    } else {
-      for (let i = 0; i < 16; i++) arr[i] = Math.floor(Math.random() * 256);
-    }
-    return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  async _hashPassword(password, salt) {
-    const cryptoObj = (typeof window !== 'undefined' && window.crypto && window.crypto.subtle)
-      ? window.crypto
-      : ((typeof crypto !== 'undefined' && crypto.subtle) ? crypto : null);
-    if (cryptoObj && cryptoObj.subtle && typeof cryptoObj.subtle.digest === 'function') {
-      const EncoderClass = (typeof TextEncoder !== 'undefined')
-        ? TextEncoder
-        : ((typeof window !== 'undefined' && window.TextEncoder)
-          ? window.TextEncoder
-          : ((typeof globalThis !== 'undefined' && globalThis.TextEncoder) ? globalThis.TextEncoder : null));
-      const enc = EncoderClass ? new EncoderClass() : { encode: s => new Uint8Array(Array.from(s).map(c => c.charCodeAt(0))) };
-      const data = enc.encode(salt + ':' + password);
-      const digest = await cryptoObj.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
-    }
-    return 'legacy_' + this._legacyHashStr(salt + ':' + password);
-  }
-
-  _legacyHashStr(str) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = ((hash << 5) - hash) + str.charCodeAt(i);
-      hash |= 0;
-    }
-    return hash;
-  }
-
-  _hashStr(str) {
-    return this._legacyHashStr(str);
   }
 
   _getLocalAccounts() {
@@ -336,10 +254,209 @@ class AuthService {
     }
   }
 
-  _saveLocalAccounts(accs) {
+  // Mevcut eski yerel (çevrimdışı) e-posta hesaplarının ilerlemesini silmeden misafir profiline taşı
+  // - Birden fazla yerel hesap varsa ilerlemeleri karıştırmaz, hangisinin taşınacağını kullanıcıya sorar, diğerlerini silmez
+  // - Misafirde zaten ilerleme varsa kullanıcıya sorar
+  // - Saklanan şifre özetlerini (patilingo_local_accounts) yalnızca taşıma başarılı olduktan sonra temizler
+  migrateLegacyLocalAccounts(options = {}) {
+    const accs = this._getLocalAccounts();
+    const accEntries = Object.values(accs || {}).filter(a => a && typeof a === 'object');
+    const activeAuth = this.store?.state?.auth || { isGuest: true, user: null, provider: 'guest' };
+    const isActiveLegacyEmail = !activeAuth.isGuest && activeAuth.provider === 'email' && activeAuth.user;
+
+    if (accEntries.length === 0 && !isActiveLegacyEmail) {
+      return { migrated: false, reason: 'none', hashesCleared: false };
+    }
+
+    const hasProgress = st => Boolean(st && ((st.xp || 0) > 0 || Object.keys(st.units || {}).length > 0));
+    const readJson = key => {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object') ? parsed : null;
+      } catch (_) {
+        return null;
+      }
+    };
+
+    const byKey = new Map();
+    const registerCandidate = (userObj, isActiveMatch) => {
+      const uid = userObj.uid || ('email_' + (userObj.email || ''));
+      const email = (userObj.email || '').toLowerCase();
+      const mapKey = uid || email;
+      if (!mapKey) return;
+      const profileKey = this.store._profileStorageKey(userObj, false);
+      let candidateState = readJson(profileKey);
+      if (isActiveMatch && this.store?.state) {
+        const activeState = { ...this.store.state };
+        if (!candidateState || (activeState.xp || 0) >= (candidateState.xp || 0)) {
+          candidateState = activeState;
+        }
+      }
+      const existing = byKey.get(mapKey);
+      if (!existing || (!existing.state && candidateState)) {
+        byKey.set(mapKey, {
+          uid,
+          email,
+          displayName: userObj.displayName || (candidateState && candidateState.name) || (email ? email.split('@')[0] : 'Öğrenci'),
+          profileKey,
+          state: candidateState,
+          hasProgress: hasProgress(candidateState)
+        });
+      }
+    };
+
+    for (const acc of accEntries) {
+      const isMatch = Boolean(
+        isActiveLegacyEmail &&
+        ((activeAuth.user.uid && acc.uid === activeAuth.user.uid) ||
+          (activeAuth.user.email && acc.email && activeAuth.user.email.toLowerCase() === acc.email.toLowerCase()))
+      );
+      registerCandidate(acc, isMatch);
+    }
+    if (isActiveLegacyEmail) {
+      registerCandidate(activeAuth.user, true);
+    }
+
+    const allCandidates = Array.from(byKey.values());
+    const candidatesWithProgress = allCandidates.filter(c => c.hasProgress);
+
+    const clearPasswordHashes = () => {
+      try {
+        localStorage.removeItem('patilingo_local_accounts');
+      } catch (_) {}
+    };
+
+    const guestKey = this.store._profileStorageKey(null, true);
+    let guestState = readJson(guestKey);
+    if (!guestState && activeAuth.isGuest && this.store?.state) {
+      guestState = { ...this.store.state };
+    }
+
+    // İlerleme içeren eski yerel hesap yoksa sadece aktif yerel oturumu misafire çevir ve şifre özetlerini temizle
+    if (candidatesWithProgress.length === 0) {
+      if (isActiveLegacyEmail) {
+        this.store._state.auth = { isGuest: true, user: null, provider: 'guest' };
+        this.store.save();
+        try { localStorage.setItem(guestKey, JSON.stringify(this.store._state)); } catch (_) {}
+      }
+      clearPasswordHashes();
+      return { migrated: true, chosen: null, hashesCleared: true };
+    }
+
+    // 1 veya birden fazla ilerlemeli yerel hesap seçimi
+    let chosen = null;
+    if (candidatesWithProgress.length === 1) {
+      chosen = candidatesWithProgress[0];
+    } else {
+      const chooser = typeof options.chooseAccount === 'function'
+        ? options.chooseAccount
+        : (typeof window !== 'undefined' && typeof window.chooseLocalAccountToMigrate === 'function'
+          ? window.chooseLocalAccountToMigrate
+          : null);
+
+      if (!chooser) {
+        return { migrated: false, reason: 'selection-required', candidates: candidatesWithProgress, hashesCleared: false };
+      }
+
+      const picked = chooser(candidatesWithProgress);
+      if (!picked) {
+        return { migrated: false, reason: 'cancelled', hashesCleared: false };
+      }
+      chosen = typeof picked === 'number'
+        ? candidatesWithProgress[picked]
+        : (typeof picked === 'string'
+          ? candidatesWithProgress.find(c => c.uid === picked || c.email === picked.toLowerCase())
+          : candidatesWithProgress.find(c => c.uid === picked.uid || c.email === picked.email) || null);
+      if (!chosen) {
+        return { migrated: false, reason: 'invalid-choice', hashesCleared: false };
+      }
+    }
+
+    // Misafir profilinde zaten ilerleme varsa kullanıcıya sor
+    const guestHasProgress = hasProgress(guestState);
+    let targetState = null;
+
+    if (guestHasProgress) {
+      const confirmer = typeof options.confirmMerge === 'function'
+        ? options.confirmMerge
+        : (msg => (typeof confirm === 'function' ? confirm(msg) : false));
+      const approved = confirmer(
+        `Misafir profilinde zaten kayıtlı ilerleme var (${guestState.xp || 0} XP). "${chosen.displayName}" (${chosen.state.xp || 0} XP) hesabının ilerlemesini misafir profiliyle birleştirmek ister misin?\n\nTamam: Birleştir (mevcut misafir verisi yedeklenir)\nİptal: Şimdilik taşıma (hiçbir veri silinmez)`
+      );
+      if (!approved) {
+        return { migrated: false, reason: 'guest-conflict-declined', hashesCleared: false };
+      }
+      // Mevcut misafir verisini yedekle
+      try {
+        localStorage.setItem(`${guestKey}_pre_local_backup_${Date.now()}`, JSON.stringify(guestState));
+      } catch (_) {}
+
+      const mergedUnits = { ...(guestState.units || {}) };
+      for (const [uid, uval] of Object.entries(chosen.state.units || {})) {
+        if (!mergedUnits[uid]) mergedUnits[uid] = { ...uval };
+        else mergedUnits[uid] = {
+          ...mergedUnits[uid],
+          best: Math.max(mergedUnits[uid].best || 0, uval.best || 0),
+          done: Boolean(mergedUnits[uid].done || uval.done),
+          attempts: Math.max(mergedUnits[uid].attempts || 0, uval.attempts || 0),
+          correct: Math.max(mergedUnits[uid].correct || 0, uval.correct || 0),
+          total: Math.max(mergedUnits[uid].total || 0, uval.total || 0)
+        };
+      }
+      const mergedWords = { ...(guestState.words || {}) };
+      for (const [wk, wv] of Object.entries(chosen.state.words || {})) {
+        if (!mergedWords[wk]) mergedWords[wk] = { ...wv };
+        else mergedWords[wk] = {
+          ...mergedWords[wk],
+          box: Math.max(mergedWords[wk].box || 1, wv.box || 1),
+          right: Math.max(mergedWords[wk].right || 0, wv.right || 0),
+          wrong: Math.max(mergedWords[wk].wrong || 0, wv.wrong || 0)
+        };
+      }
+      targetState = {
+        ...defaultState(),
+        ...guestState,
+        xp: Math.max(guestState.xp || 0, chosen.state.xp || 0),
+        unlockedUpTo: Math.max(guestState.unlockedUpTo || 0, chosen.state.unlockedUpTo || 0),
+        a1BossPassed: Boolean(guestState.a1BossPassed || chosen.state.a1BossPassed),
+        a2Unlocked: Boolean(guestState.a2Unlocked || chosen.state.a2Unlocked),
+        a2BossPassed: Boolean(guestState.a2BossPassed || chosen.state.a2BossPassed),
+        b1Unlocked: Boolean(guestState.b1Unlocked || chosen.state.b1Unlocked),
+        b1BossPassed: Boolean(guestState.b1BossPassed || chosen.state.b1BossPassed),
+        b2Unlocked: Boolean(guestState.b2Unlocked || chosen.state.b2Unlocked),
+        b2BossPassed: Boolean(guestState.b2BossPassed || chosen.state.b2BossPassed),
+        units: mergedUnits,
+        words: mergedWords,
+        onboarded: Boolean(guestState.onboarded || chosen.state.onboarded),
+        auth: { isGuest: true, user: null, provider: 'guest' }
+      };
+    } else {
+      targetState = {
+        ...defaultState(),
+        ...chosen.state,
+        auth: { isGuest: true, user: null, provider: 'guest' }
+      };
+    }
+
+    // Taşınan profili misafir profiline kaydet (diğer hesapların profil anahtarlarına dokunulmaz!)
+    this.store._state = targetState;
+    this.store.save();
     try {
-      localStorage.setItem('patilingo_local_accounts', JSON.stringify(accs));
-    } catch (e) {}
+      localStorage.setItem(guestKey, JSON.stringify(targetState));
+    } catch (_) {}
+
+    // Şifre özetlerini YALNIZCA taşıma başarılı olduktan sonra temizle
+    clearPasswordHashes();
+    this.store._notify('AUTH_CHANGE', this.store._state.auth);
+
+    return {
+      migrated: true,
+      chosen: { uid: chosen.uid, email: chosen.email, displayName: chosen.displayName },
+      preservedOthers: candidatesWithProgress.filter(c => c.uid !== chosen.uid).map(c => c.profileKey),
+      hashesCleared: true
+    };
   }
 
   // Çıkış
@@ -423,15 +540,7 @@ class AuthService {
       }
     }
 
-    // 4. Yalnızca üstteki tüm adımlar başarılıysa yerel hesap kaydını temizle
-    const currentEmail = this.store?.state?.auth?.user?.email;
-    if (currentEmail) {
-      const accs = this._getLocalAccounts();
-      if (accs[currentEmail.toLowerCase()]) {
-        delete accs[currentEmail.toLowerCase()];
-        this._saveLocalAccounts(accs);
-      }
-    }
+    // 4. Yalnızca üstteki tüm adımlar başarılıysa oturumu kapat
     await this.logout();
   }
 
