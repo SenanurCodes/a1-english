@@ -1962,6 +1962,32 @@ test('44. Ders ve sınav sırasında maskot balonu otomatik açılmamalı; ders 
 });
 
 /* ============================================================
+   45. Madde 3 (Yeni): Boss ve Seviye testinde #hintBtn ve #shimejiHintBtn kapalı olmalı
+   ============================================================ */
+test('45. Boss ve Seviye testinde yazma sorusundaki #hintBtn ve maskottaki #shimejiHintBtn kapalı olmalı', () => {
+  const { window, run } = createEnv();
+  run(`
+    state.onboarded = true;
+    state.name = 'SinavTest';
+    initShimejiCompanion();
+    const w = WORD_BY_KEY['greetings:hello'];
+    runLesson({ title: 'A1 Boss Testi', questions: [qType(w)], bossGate: { maxEnergy: 3, sealsTotal: 5, correctPerSeal: 2 } });
+  `);
+
+  eq(Boolean(window.document.getElementById('hintBtn')), false, 'Boss testinde type sorusunda #hintBtn kapalı olmalı');
+  const shBtn = window.document.getElementById('shimejiHintBtn');
+  ok(Boolean(shBtn) && (shBtn.disabled || shBtn.style.display === 'none'), 'Boss testinde #shimejiHintBtn kapalı olmalı');
+
+  // Seviye Belirleme Testi
+  run(`
+    const w = WORD_BY_KEY['greetings:hello'];
+    runLesson({ title: 'Seviye Belirleme Testi', questions: [qType(w)], isExam: true });
+  `);
+  eq(Boolean(window.document.getElementById('hintBtn')), false, 'Seviye testinde #hintBtn kapalı olmalı');
+  ok(shBtn.disabled && shBtn.style.display === 'none', 'Seviye testinde #shimejiHintBtn kapalı olmalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

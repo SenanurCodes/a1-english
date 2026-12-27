@@ -367,6 +367,15 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
   let idx = 0;
   const results = [];
   const isExam = Boolean(isExamProp || bossGate || (title && (title.includes('Test') || title.includes('Boss') || title.includes('Sınav') || title.includes('Seviye'))));
+  if (typeof window !== 'undefined') window.currentActiveLessonIsExam = isExam;
+  const syncExamShimejiHintBtn = (locked) => {
+    const shBtn = $('#shimejiHintBtn');
+    if (shBtn) {
+      shBtn.style.display = locked ? 'none' : '';
+      shBtn.disabled = Boolean(locked);
+    }
+  };
+  syncExamShimejiHintBtn(isExam);
   const activeMascot = (typeof mascotService !== 'undefined') ? mascotService.getActive() : { id: 'squirrel', name: 'Yoldaş', icon: '🐾', itemIcon: '🌰' };
   const energyIconMap = { squirrel: '🌰', cat: '🐟', panda: '🎋', dog: '🦴', owl: '🪶' };
   const bossEnergyIcon = energyIconMap[activeMascot.id] || activeMascot.itemIcon || '🐾';
@@ -433,7 +442,11 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
   $('#quit').onclick = () => {
     if (idx === 0 || confirm('Dersten çıkmak istiyor musun? İlerleme kaydedilmeyecek.')) {
       lessonKeyHandler = null;
-      if (typeof window !== 'undefined') window.currentActiveLessonQuestion = null;
+      if (typeof window !== 'undefined') {
+        window.currentActiveLessonQuestion = null;
+        window.currentActiveLessonIsExam = false;
+      }
+      syncExamShimejiHintBtn(false);
       location.hash = exitTo;
     }
   };
@@ -622,6 +635,11 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
         </div>
       </div>`;
     document.body.classList.remove('focus-mode');
+    if (typeof window !== 'undefined') {
+      window.currentActiveLessonQuestion = null;
+      window.currentActiveLessonIsExam = false;
+    }
+    syncExamShimejiHintBtn(false);
     $('#doneBtn').onclick = () => { location.hash = out.exitTo || exitTo; };
     if (retry) $('#retryBtn').onclick = retry;
   }
@@ -687,6 +705,7 @@ const RENDERERS = {
   },
 
   type(q, area, done) {
+    const hideHintInExam = typeof window !== 'undefined' && Boolean(window.currentActiveLessonIsExam);
     area.innerHTML = `
       <div class="q-head">
         ${q.emoji ? `<div class="q-emoji">${q.emoji}</div>` : ''}
@@ -697,7 +716,7 @@ const RENDERERS = {
         <button class="btn btn-primary" id="checkBtn">Kontrol Et</button>
       </div>
       <div class="type-actions-row">
-        <button type="button" class="hint-btn" id="hintBtn">💡 İpucu Al</button>
+        ${hideHintInExam ? '' : '<button type="button" class="hint-btn" id="hintBtn">💡 İpucu Al</button>'}
         <button type="button" class="btn btn-ghost sm" id="dontKnowBtn">❓ Bilmiyorum (Cevabı Gör)</button>
       </div>
       <div id="hintBox" class="hint-box" style="display:none;"></div>
@@ -757,18 +776,20 @@ const RENDERERS = {
     };
 
     const typeSteps = getProgressiveHintSteps(q).filter(s => s.type !== 'eliminate');
-    hintBtn.onclick = () => {
-      hintBox.style.display = 'block';
-      warnBox.style.display = 'none';
-      if (hintLevel < typeSteps.length) {
-        hintBox.innerHTML = `💡 ${typeSteps[hintLevel].html}`;
-        hintLevel++;
-      } else {
-        hintBox.innerHTML = `🔊 Telaffuzu dinleyip yazmayı dene; bilemezsen <b>"Bilmiyorum"</b> ile doğru cevabı görebilirsin.`;
-        if (q.speak || q.speakAfter || q.answer) speak(String(q.speak || q.speakAfter || q.answer), 'en');
-      }
-      inp.focus();
-    };
+    if (hintBtn) {
+      hintBtn.onclick = () => {
+        hintBox.style.display = 'block';
+        warnBox.style.display = 'none';
+        if (hintLevel < typeSteps.length) {
+          hintBox.innerHTML = `💡 ${typeSteps[hintLevel].html}`;
+          hintLevel++;
+        } else {
+          hintBox.innerHTML = `🔊 Telaffuzu dinleyip yazmayı dene; bilemezsen <b>"Bilmiyorum"</b> ile doğru cevabı görebilirsin.`;
+          if (q.speak || q.speakAfter || q.answer) speak(String(q.speak || q.speakAfter || q.answer), 'en');
+        }
+        inp.focus();
+      };
+    }
 
     lessonKeyHandler = e => { if (e.key === 'Enter') { e.preventDefault(); check(); } };
   },

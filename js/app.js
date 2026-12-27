@@ -4540,6 +4540,7 @@ function initShimejiCompanion() {
   // Her tıklamada tekrar etmeyen, sırayla yenilenen kelime ve gramer destesi
   let hintCallCounter = 0;
   function giveSmartHelp() {
+    if (window.currentActiveLessonIsExam) return;
     if (window.currentActiveLessonQuestion && typeof getSquirrelQuestionClue === 'function') {
       const clue = getSquirrelQuestionClue(window.currentActiveLessonQuestion);
       showBubble(clue, null, 15000);
