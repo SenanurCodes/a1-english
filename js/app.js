@@ -4991,13 +4991,15 @@ function initShimejiCompanion() {
   };
 
   window.shimejiSay = (htmlText, badgeTitle = null) => {
+    // Ders ve sınav sırasında maskot balonu otomatik açılmasın
+    if (document.body.classList.contains('focus-mode') || window.currentActiveLessonQuestion) return;
     const activeM = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive() : { icon: '🐾', name: 'Yoldaş' };
     const resolvedTitle = badgeTitle || `${activeM.icon || '🐾'} ${activeM.name}`;
     showBubble(htmlText, resolvedTitle, 8500);
     if (mode !== 'sleep') setMode('jump', 20);
   };
 
-  // Oyunlaştırma (Gamification): Doğru cevapta dans et & kutla, yanlış cevapta üzül & ipucu/moral ver!
+  // Oyunlaştırma (Gamification): Ders/sınav sırasında yalnızca görsel tepki ver; baloncuk otomatik açılmasın
   window.shimejiOnLessonAnswer = (isCorrect, q) => {
     if (mode === 'sleep') return;
     if (bubbleTimer) {
@@ -5008,42 +5010,15 @@ function initShimejiCompanion() {
     if (isCorrect) {
       lessonCombo++;
       updateLegendBadge();
-      // Maskot sevinsin (dans & emote)
       setMode('dance', 50, 'dance');
       setEmote('🎉 ✨');
-      // Kullanıcı talebi: Doğru cevapta baloncuk çıkmasın, ekran sade ve temiz kalsın
       closeBubble();
     } else {
       lessonCombo = 0;
       updateLegendBadge();
-      // Maskot üzülsün (üzgün mod & damla)
       setMode('sad', 70, 'sad');
       setEmote('🥺 💧');
       closeBubble();
-
-      // Kullanıcı talebi: Yanlış yapıldığında baloncuk hemen çıkıp maskotu kapatmasın,
-      // önce maskotun üzüldüğü ve tepkisi net görülsün (1.2 saniye sonra nazikçe açılsın)
-      const morals = [
-        '🥺 Hiç üzülme! Yanlışlar en iyi öğretmendir.',
-        '💧 Canın sağ olsun, bir dahakine kesin yaparsın!',
-        '💪 Pes etmek yok, adım adım birlikte öğreniyoruz!'
-      ];
-      const moralIntro = morals[Math.floor(Math.random() * morals.length)];
-      const cluePart = (q && typeof getSquirrelQuestionClue === 'function')
-        ? `<div style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--border);">${getSquirrelQuestionClue(q)}</div>`
-        : '';
-
-      const delayedBubbleTimer = setTimeout(() => {
-        if (mode === 'sad' || mode === 'idle') {
-          showBubble(
-            `${moralIntro}${cluePart}`,
-            null,
-            7500,
-            'sad'
-          );
-        }
-      }, 1200);
-      if (delayedBubbleTimer && typeof delayedBubbleTimer.unref === 'function') delayedBubbleTimer.unref();
     }
   };
 }

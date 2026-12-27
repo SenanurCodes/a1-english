@@ -360,6 +360,10 @@ function getUnitLogicBanner(title = '') {
 function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onFinish, retry, isExam: isExamProp, bossGate = null }) {
   const view = $('#view');
   document.body.classList.add('focus-mode');
+  if (typeof window !== 'undefined') window.currentActiveLessonIsExam = false;
+  if (typeof shimejiController !== 'undefined' && shimejiController && typeof shimejiController.closeBubble === 'function') {
+    shimejiController.closeBubble();
+  }
   let idx = 0;
   const results = [];
   const isExam = Boolean(isExamProp || bossGate || (title && (title.includes('Test') || title.includes('Boss') || title.includes('Sınav') || title.includes('Seviye'))));
@@ -479,9 +483,6 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
         }
         clueBox.style.display = 'block';
         clueBox.innerHTML = `${esc(activeMascot.icon || '🐾')} <b>${esc(activeMascot.name || 'Yoldaş')} — İpucu:</b><div style="margin-top:4px;display:flex;flex-direction:column;gap:4px;">${revealedHints.map(h => `<div>${h}</div>`).join('')}</div>`;
-        if (typeof window !== 'undefined' && typeof window.shimejiSay === 'function') {
-          window.shimejiSay(revealedHints[revealedHints.length - 1], '💡 Soru İpucu');
-        }
         if (q.speak) {
           speak(String(q.speak), 'en');
         }

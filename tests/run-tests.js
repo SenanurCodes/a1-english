@@ -1932,6 +1932,36 @@ test('43. Sayfa açılışında iki yerel hesap varsa taşıma penceresi otomati
 });
 
 /* ============================================================
+   44. Madde 2 (Yeni): Ders ve sınav sırasında maskot balonu otomatik açılmamalı, ders içi ipucu yalnızca ipucu kutusunda görünmeli
+   ============================================================ */
+test('44. Ders ve sınav sırasında maskot balonu otomatik açılmamalı; ders içi ipucu yalnızca #lessonSquirrelClueBox içinde görünmeli', () => {
+  const { window, run } = createEnv();
+  run(`
+    state.onboarded = true;
+    state.name = 'BalonTest';
+    initShimejiCompanion();
+    const w = WORD_BY_KEY['greetings:hello'];
+    const q = { ...qEnToTr(w), options: ['merhaba', 'hayır', 'evet', 'lütfen'] };
+    runLesson({ title: 'Selamlaşma', questions: [q] });
+  `);
+
+  const bubble = window.document.getElementById('shimejiBubble');
+  ok(Boolean(bubble), '#shimejiBubble DOM içinde olmalı');
+  eq(bubble.classList.contains('visible'), false, 'Ders başlarken maskot balonu kapalı olmalı');
+
+  // Ders içi ipucu tıklandığında yalnızca #lessonSquirrelClueBox açılmalı, maskot balonu açılmamalı
+  window.document.getElementById('lessonSquirrelBtn').click();
+  const clueBox = window.document.getElementById('lessonSquirrelClueBox');
+  eq(clueBox.style.display, 'block', 'İpucu yalnızca #lessonSquirrelClueBox içinde görünmeli');
+  eq(bubble.classList.contains('visible'), false, 'Ders içi ipucu tıklandığında maskot balonu açılmamalı');
+
+  // Yanlış cevap verildiğinde de maskot balonu otomatik açılmamalı
+  const wrongBtn = [...window.document.querySelectorAll('#qarea .option')].find(b => b.dataset.v === 'hayır');
+  wrongBtn.click();
+  eq(bubble.classList.contains('visible'), false, 'Yanlış cevap sonrası maskot balonu otomatik açılmamalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
