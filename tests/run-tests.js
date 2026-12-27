@@ -1894,6 +1894,7 @@ test('42. Madde 5: Kelime yanlışında genel tuzak yerine seçilen+doğru EN-TR
     const whyBox = window.document.getElementById('fbWhyBox');
     ok(Boolean(whyBox), 'tobe sorusunda #fbWhyBox görünmeli');
     ok(whyBox.textContent.includes('Neden?') && whyBox.textContent.includes('"I"'), 'Sade Türkçe Neden? açıklaması görünmeli');
+    eq(run('UNIT_BY_ID["tobe"].mc[8][2]'), "'My mother' tek kişidir, 'she' gibi düşünülür; bu yüzden 'is' kullanılır.", 'My mother açıklaması istenen metinle birebir eşleşmeli');
   }
 });
 

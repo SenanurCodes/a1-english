@@ -43,7 +43,7 @@ const RAW_UNITS = [
       ['You ___ my friend.', ['are', 'is', 'am'], '"You" (sen/siz) öznesiyle her zaman "are" kullanılır.'],
       ['He ___ not a doctor.', ['is', 'are', 'am'], '"He" (o - erkek) tekil özne olduğu için "is" kullanılır. Olumsuz yapmak için hemen arkasına "not" eklenir.'],
       ['___ you hungry?', ['Are', 'Is', 'Am'], '"You" öznesiyle "are" kullanılır. Soru cümlesinde "Are" özneden önce başa gelir.'],
-      ['My mother ___ at home.', ['is', 'are', 'am'], '"My mother" (annem) tekil bir kişidir ve "she" yerine geçer. Bu yüzden "is" kullanılır.'],
+      ['My mother ___ at home.', ['is', 'are', 'am'], "'My mother' tek kişidir, 'she' gibi düşünülür; bu yüzden 'is' kullanılır."],
       ['I ___ not tired.', ['am', 'is', 'are'], '"I" (ben) öznesiyle her zaman "am" kullanılır. Olumsuz yapmak için arkasına "not" gelir.']
     ],
     order: [
