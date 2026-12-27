@@ -7,6 +7,7 @@
     "test": "node tests/run-tests.js",
     "test:comprehensive": "node tests/comprehensive-analysis-tests.js",
     "test:architecture": "node tests/architecture-tests.js",
+    "test:rules": "node tests/run-rules-emulator.cjs",
     "test:all": "node tests/run-tests.js && node tests/comprehensive-analysis-tests.js && node tests/architecture-tests.js",
     "dev": "vite",
     "build": "vite build",
@@ -21,7 +22,10 @@
   "author": "Senanur Bildi",
   "license": "MIT",
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.2",
     "acorn": "^8.16.0",
+    "firebase": "^12.19.0",
+    "firebase-tools": "^16.0.1",
     "jsdom": "^26.0.0"
   }
 }
