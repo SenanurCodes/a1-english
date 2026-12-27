@@ -4302,11 +4302,39 @@ const LEVELS = [
 ];
 
 /* ---------- Normalize ---------- */
+// Yalnızca onaylanan üniteler için hazır bağlam (durum) ve örnek cümle verisi (ilk aşama: Selamlaşma)
+const WORD_STUDY_META = {
+  'greetings:hello': { situation: 'Biriyle karşılaşınca kullanılan genel selamlama.', example: 'Hello, my name is Ali.' },
+  'greetings:hi': { situation: 'Arkadaşlarla veya yakın kişilerle samimi selamlama.', example: 'Hi, how is your day?' },
+  'greetings:good morning': { situation: 'Sabah saatlerinde birini selamlarken kullanılır.', example: 'Good morning, everyone!' },
+  'greetings:good afternoon': { situation: 'Öğleden sonra birini selamlarken kullanılır.', example: 'Good afternoon, Mr. Kaya.' },
+  'greetings:good evening': { situation: 'Akşam saatlerinde birini karşılarken kullanılır.', example: 'Good evening, welcome to our home.' },
+  'greetings:good night': { situation: 'Gece yatmadan veya ayrılırken söylenir.', example: 'Good night, sleep well.' },
+  'greetings:goodbye': { situation: 'Bir yerden veya birinden ayrılırken kullanılır.', example: 'Goodbye, see you tomorrow.' },
+  'greetings:see you': { situation: 'Tekrar buluşacağın birinden ayrılırken söylenir.', example: 'See you at school!' },
+  'greetings:thank you': { situation: 'Birine minnettarlığını bildirmek için kullanılır.', example: 'Thank you for your help.' },
+  'greetings:please': { situation: 'Bir şey rica ederken kibarlık için eklenir.', example: 'Water, please.' },
+  'greetings:sorry': { situation: 'Hata yapınca veya üzgün olduğunu belirtirken kullanılır.', example: 'Sorry, I am late.' },
+  'greetings:yes': { situation: 'Bir soruyu veya isteği onaylarken kullanılır.', example: 'Yes, I am ready.' },
+  'greetings:no': { situation: 'Bir soruyu reddederken veya olumsuz yanıt verirken kullanılır.', example: 'No, I am not hungry.' },
+  'greetings:excuse me': { situation: 'Birinin dikkatini çekmek veya yol istemek için kullanılır.', example: 'Excuse me, where is the bus stop?' },
+  'greetings:how are you': { situation: 'Birinin halini hatırını sorarken kullanılır.', example: 'Hi Deniz, how are you?' },
+  'greetings:fine': { situation: 'Hal hatır sorulunca her şeyin yolunda olduğunu söylerken kullanılır.', example: 'I am fine, thanks.' },
+  'greetings:nice to meet you': { situation: 'Biriyle ilk kez tanıştığında söylenir.', example: 'Nice to meet you, Sara.' },
+  'greetings:welcome': { situation: 'Evine veya bir ortama gelen kişiyi karşılarken kullanılır.', example: 'Welcome to Istanbul!' }
+};
+
 const UNITS = RAW_UNITS.map((u, i) => {
   const level = u.level || (i < 27 ? 'A1' : 'A2');
   const unit = { ...u, level, index: i, color: u.type === 'vocab' ? 'var(--cat-kelime)' : 'var(--cat-gramer)' };
   if (u.type === 'vocab') {
-    unit.words = u.words.map(([en, tr, emoji]) => ({ en, tr, emoji, key: `${u.id}:${en}`, unitId: u.id, level }));
+    unit.words = u.words.map(([en, tr, emoji]) => {
+      const key = `${u.id}:${en}`;
+      const meta = WORD_STUDY_META[key];
+      return meta
+        ? { en, tr, emoji, key, unitId: u.id, level, situation: meta.situation, example: meta.example }
+        : { en, tr, emoji, key, unitId: u.id, level };
+    });
   }
   return unit;
 });

@@ -12,24 +12,30 @@ function distractorWords(word, n = 3) {
 
 function qEnToTr(w) {
   return {
-    kind: 'mc', prompt: `<span class="en-word">${esc(w.en)}</span> ne demek?`, speak: w.en,
+    kind: 'mc', qType: 'vocab', isEnVisible: true, wordEn: w.en, wordTr: w.tr,
+    prompt: `<span class="en-word">${esc(w.en)}</span> ne demek?`, speak: w.en,
     options: shuffle([w.tr, ...distractorWords(w).map(d => d.tr)]), answer: w.tr, wordKey: w.key, unit: UNIT_BY_ID[w.unitId].en
   };
 }
 function qTrToEn(w) {
   return {
-    kind: 'mc', emoji: w.emoji, prompt: `<b>"${esc(w.tr)}"</b> İngilizcede hangisi?`, speakAfter: w.en,
+    kind: 'mc', qType: 'vocab', isEnVisible: false, wordEn: w.en, wordTr: w.tr,
+    emoji: w.emoji, prompt: `<b>"${esc(w.tr)}"</b> İngilizcede hangisi?`, speakAfter: w.en,
     options: shuffle([w.en, ...distractorWords(w).map(d => d.en)]), answer: w.en, wordKey: w.key, unit: UNIT_BY_ID[w.unitId].en
   };
 }
 function qListen(w) {
   return {
-    kind: 'listen', speak: w.en, options: shuffle([w.en, ...distractorWords(w).map(d => d.en)]),
+    kind: 'listen', qType: 'vocab', isEnVisible: false, wordEn: w.en, wordTr: w.tr,
+    speak: w.en, options: shuffle([w.en, ...distractorWords(w).map(d => d.en)]),
     answer: w.en, wordKey: w.key, unit: UNIT_BY_ID[w.unitId].en
   };
 }
 function qType(w) {
-  return { kind: 'type', emoji: w.emoji, prompt: `<b>"${esc(w.tr)}"</b> İngilizce nasıl yazılır?`, answer: w.en, speakAfter: w.en, wordKey: w.key, unit: UNIT_BY_ID[w.unitId].en };
+  return {
+    kind: 'type', qType: 'vocab', isEnVisible: false, wordEn: w.en, wordTr: w.tr,
+    emoji: w.emoji, prompt: `<b>"${esc(w.tr)}"</b> İngilizce nasıl yazılır?`, answer: w.en, speakAfter: w.en, wordKey: w.key, unit: UNIT_BY_ID[w.unitId].en
+  };
 }
 function qSpeak(w) {
   return { kind: 'speak', emoji: w.emoji, target: w.en, tr: w.tr, answer: w.en, speakAfter: w.en, wordKey: w.key, unit: UNIT_BY_ID[w.unitId].en };
@@ -186,37 +192,117 @@ function buildQuestionReportMailto(unitTitle, q) {
 let lessonKeyHandler = null;
 document.addEventListener('keydown', e => { if (lessonKeyHandler) lessonKeyHandler(e); });
 
-function getSquirrelQuestionClue(q) {
-  if (!q) return 'Soruyu dikkatlice oku, özne ve zaman ipuçlarına bak! 🌰';
-  if (q.explain) return q.explain;
-  if (q.kind === 'order' && q.answer) {
-    const parts = q.answer.split(' ');
-    const starter = parts.slice(0, Math.min(2, parts.length)).join(' ');
-    return `İngilizce cümle diziliminde önce Özne + Yüklem gelir. Cümleye <b>"${esc(starter)}..."</b> ile başlayabilirsin!`;
+function getWordMetaForQuestion(q) {
+  if (!q) return null;
+  if (q.wordKey && typeof WORD_BY_KEY !== 'undefined' && WORD_BY_KEY[q.wordKey]) {
+    const w = WORD_BY_KEY[q.wordKey];
+    if (w.situation || w.example) return { situation: w.situation || '', example: w.example || '', en: w.en, tr: w.tr };
   }
-  if (q.kind === 'match' && Array.isArray(q.pairs) && q.pairs.length > 0) {
-    const p = q.pairs[0];
-    const leftTxt = Array.isArray(p) ? p[0] : p.left;
-    const rightTxt = Array.isArray(p) ? p[1] : p.right;
-    return `Eşleştirme ipucu: <b>"${esc(leftTxt)}"</b> ifadesinin karşılığı <b>"${esc(rightTxt)}"</b>!`;
+  if (q.wordEn && typeof ALL_WORDS !== 'undefined') {
+    const found = ALL_WORDS.find(w => w.en.toLowerCase() === String(q.wordEn).toLowerCase() && (w.situation || w.example));
+    if (found) return { situation: found.situation || '', example: found.example || '', en: found.en, tr: found.tr };
   }
-  const ans = String(q.answer || q.speak || '').trim();
+  return null;
+}
+
+function maskTargetInExample(example, targetEn) {
+  if (!example || !targetEn) return example || '';
+  const escaped = String(targetEn).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`\\b${escaped}\\b`, 'gi');
+  return String(example).replace(re, '___');
+}
+
+function eliminateWrongOptions(area, correctAnswer) {
+  if (!area) return 0;
+  const allOpts = [...area.querySelectorAll('.option')];
+  const wrongVisible = allOpts.filter(b => b.dataset.v !== correctAnswer && !b.disabled && !b.classList.contains('eliminated'));
+  if (!wrongVisible.length) return 0;
+  const targetRemove = allOpts.length >= 4 ? Math.min(2, wrongVisible.length) : Math.min(1, wrongVisible.length);
+  const toHide = shuffle(wrongVisible).slice(0, targetRemove);
+  toHide.forEach(b => {
+    b.disabled = true;
+    b.classList.add('eliminated');
+    b.style.opacity = '0.28';
+    b.style.pointerEvents = 'none';
+    b.style.textDecoration = 'line-through';
+  });
+  return toHide.length;
+}
+
+function getProgressiveHintSteps(q) {
+  if (!q) return [];
+  const meta = getWordMetaForQuestion(q);
+  const steps = [];
+
+  if (q.kind === 'listen') {
+    // Dinleme sorusunda cevabı ele veren Türkçe durum açıklaması gösterilmez!
+    if (meta && meta.example) {
+      const masked = maskTargetInExample(meta.example, q.wordEn || q.answer);
+      steps.push({ type: 'example', html: `💬 <b>Örnek cümle:</b> "${esc(masked)}"` });
+    }
+    if (Array.isArray(q.options) && q.options.length >= 3) {
+      steps.push({ type: 'eliminate' });
+    }
+    return steps;
+  }
+
+  if (q.qType === 'vocab' || q.wordKey || q.wordEn) {
+    if (meta && meta.situation) {
+      steps.push({ type: 'situation', html: `📍 <b>Kullanıldığı durum:</b> ${esc(meta.situation)}` });
+    }
+    if (meta && meta.example) {
+      const exText = q.isEnVisible ? meta.example : maskTargetInExample(meta.example, q.wordEn || q.answer);
+      steps.push({ type: 'example', html: `💬 <b>Örnek cümle:</b> "${esc(exText)}"` });
+    }
+    if (q.kind === 'mc' && Array.isArray(q.options) && q.options.length >= 3) {
+      steps.push({ type: 'eliminate' });
+    }
+    return steps;
+  }
+
+  if (q.kind === 'order') {
+    steps.push({
+      type: 'rule',
+      html: 'İngilizce cümlede önce <b>Özne + Fiil</b> gelir; soru cümlesinde yardımcı fiil özneden önce yer alır.'
+    });
+    return steps;
+  }
+
+  if (q.kind === 'match') {
+    steps.push({
+      type: 'rule',
+      html: 'Aynı anlama gelen İngilizce ve Türkçe çiftleri sırayla eşleştir.'
+    });
+    return steps;
+  }
+
+  // Gramer MC soruları (harf/cevap vermeden kurala yönlendirme + yanlış şık eleme)
   const promptText = stripTags(q.prompt || '');
   if (promptText.includes('___')) {
-    if (/\b(She|He|It)\b/.test(promptText)) {
-      return `Cümlede tekil özne (<b>He / She / It</b>) var! Tekil yardımcı fiil (<b>is / does / has</b>) veya fiilde <b>-s</b> takısı ara. (Cevap <b>"${esc(ans[0] || '')}..."</b> ile başlıyor)`;
-    }
-    if (/\b(They|We|You)\b/.test(promptText)) {
-      return `Cümlede çoğul özne (<b>You / We / They</b>) var! Çoğul yardımcı fiil (<b>are / do / have</b>) veya yalın fiil düşün. (Cevap <b>"${esc(ans[0] || '')}..."</b> ile başlıyor)`;
+    if (/^\s*___/.test(promptText) || promptText.includes('?')) {
+      steps.push({ type: 'rule', html: 'Soru cümlesinde yardımcı fiil özneden önce gelir; öznenin tekil mi çoğul mu olduğuna bak.' });
+    } else if (/\b(She|He|It|My mother|My father|The dog|Ayşe)\b/i.test(promptText)) {
+      steps.push({ type: 'rule', html: 'Cümlede tekil özne (<b>He / She / It</b>) var; buna uygun tekil biçimi seç.' });
+    } else if (/\b(They|We|You)\b/i.test(promptText)) {
+      steps.push({ type: 'rule', html: 'Cümlede çoğul veya <b>You / We / They</b> öznesi var; buna uygun biçimi seç.' });
+    } else {
+      steps.push({ type: 'rule', html: 'Cümledeki özneye ve zaman ipucuna odaklanarak uygun yapıyı seç.' });
     }
   }
-  if (ans) {
-    const firstChar = ans[0].toUpperCase();
-    const wordCount = ans.split(/\s+/).length;
-    return `Aradığımız ifade <b>"${esc(firstChar)}..."</b> harfiyle başlıyor (${ans.length} karakter, ${wordCount} kelime). Telaffuzu dinlemek için 🔊 butonuna da basabilirsin!`;
+  if (q.kind === 'mc' && Array.isArray(q.options) && q.options.length >= 3) {
+    steps.push({ type: 'eliminate' });
   }
+  return steps;
+}
+
+function getSquirrelQuestionClue(q) {
+  if (!q) return 'Soruyu dikkatlice oku, özne ve zaman ipuçlarına bak!';
+  if (q.explain) return q.explain;
+  const steps = getProgressiveHintSteps(q);
+  const firstText = steps.find(s => s.html);
+  if (firstText) return firstText.html;
   const m = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive() : { name: 'Yoldaş', icon: '🐾' };
-  return `Sorudaki anahtar kelimelere odaklan, ${esc(m.name)} sana güveniyor! ${esc(m.icon || '🐾')}`;
+  return `Sesli dinleme (🔊) ile tekrar dinleyebilir veya şıkları eleyebilirsin. ${esc(m.name)} sana güveniyor! ${esc(m.icon || '🐾')}`;
 }
 
 function getUnitLogicBanner(title = '') {
@@ -340,17 +426,38 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
     const clueBox = $('#lessonSquirrelClueBox');
     if (clueBox) { clueBox.style.display = 'none'; clueBox.innerHTML = ''; }
     const sqBtn = $('#lessonSquirrelBtn');
+    let hintStepIdx = 0;
+    const revealedHints = [];
     if (sqBtn) {
       sqBtn.onclick = () => {
         if (!clueBox) return;
-        const clueHtml = getSquirrelQuestionClue(q);
-        clueBox.style.display = 'block';
-        clueBox.innerHTML = `${esc(activeMascot.icon || '🐾')} <b>${esc(activeMascot.name || 'Yoldaş')} — İpucu:</b> ${clueHtml}`;
-        if (typeof window !== 'undefined' && typeof window.shimejiSay === 'function') {
-          window.shimejiSay(clueHtml, '💡 Soru İpucu');
+        const steps = getProgressiveHintSteps(q);
+        let msgHtml = '';
+        if (hintStepIdx < steps.length) {
+          const cur = steps[hintStepIdx];
+          hintStepIdx++;
+          if (cur.type === 'eliminate') {
+            const removed = eliminateWrongOptions(area, q.answer);
+            msgHtml = removed > 0
+              ? `✂️ <b>${removed} yanlış şık elendi!</b>${q.speak ? ' İstersen 🔊 ile tekrar dinleyebilirsin.' : ''}`
+              : '✂️ Yanlış şıklar zaten elendi.';
+          } else {
+            msgHtml = cur.html;
+          }
+          if (msgHtml && !revealedHints.includes(msgHtml)) revealedHints.push(msgHtml);
+        } else if (revealedHints.length === 0) {
+          const fallbackMsg = q.speak
+            ? '🔊 Sesli dinleme butonuna basarak telaffuzu tekrar dinleyebilirsin.'
+            : `${esc(activeMascot.name || 'Yoldaş')} sana güveniyor! Soruyu dikkatlice okuyup tekrar dene.`;
+          revealedHints.push(fallbackMsg);
         }
-        if (q.speak || q.answer) {
-          speak(String(q.speak || q.answer), 'en');
+        clueBox.style.display = 'block';
+        clueBox.innerHTML = `${esc(activeMascot.icon || '🐾')} <b>${esc(activeMascot.name || 'Yoldaş')} — İpucu:</b><div style="margin-top:4px;display:flex;flex-direction:column;gap:4px;">${revealedHints.map(h => `<div>${h}</div>`).join('')}</div>`;
+        if (typeof window !== 'undefined' && typeof window.shimejiSay === 'function') {
+          window.shimejiSay(revealedHints[revealedHints.length - 1], '💡 Soru İpucu');
+        }
+        if (q.speak) {
+          speak(String(q.speak), 'en');
         }
       };
     }
@@ -603,9 +710,7 @@ const RENDERERS = {
           dontKnowBtn.style.color = '#e03131';
           hintBox.style.display = 'block';
           warnBox.style.display = 'none';
-          const half = Math.ceil(q.answer.length / 2);
-          hintBox.innerHTML = `💡 <b>İpucu:</b> Bu ifade "<b>${esc(q.answer.slice(0, half))}...</b>" ile başlıyor (${q.answer.length} harf). Bir kez daha dene, vazgeçmek istersen tekrar tıkla!`;
-          inp.placeholder = q.answer.slice(0, half) + '...';
+          hintBox.innerHTML = `❓ <b>Emin misin?</b> Bir kez daha deneyebilir ya da doğru cevabı görmek için tekrar <b>"Bilmiyorum"</b> butonuna basabilirsin.`;
           inp.focus();
         } else {
           answered = true;
@@ -616,19 +721,16 @@ const RENDERERS = {
       };
     };
 
+    const typeSteps = getProgressiveHintSteps(q).filter(s => s.type !== 'eliminate');
     hintBtn.onclick = () => {
-      hintLevel++;
       hintBox.style.display = 'block';
       warnBox.style.display = 'none';
-      if (hintLevel === 1) {
-        hintBox.innerHTML = `💡 <b>İpucu 1:</b> Kelime "<b>${esc(q.answer[0].toUpperCase())}</b>" harfiyle başlıyor (${q.answer.length} harf)`;
-        inp.placeholder = q.answer[0] + ' ' + '_ '.repeat(q.answer.length - 1);
-      } else if (hintLevel === 2) {
-        const half = Math.ceil(q.answer.length / 2);
-        hintBox.innerHTML = `💡 <b>İpucu 2:</b> İlk harfleri: "<b>${esc(q.answer.slice(0, half))}...</b>" (${q.answer.length} harf)`;
-        inp.placeholder = q.answer.slice(0, half) + ' ' + '_ '.repeat(q.answer.length - half);
+      if (hintLevel < typeSteps.length) {
+        hintBox.innerHTML = `💡 ${typeSteps[hintLevel].html}`;
+        hintLevel++;
       } else {
-        hintBox.innerHTML = `💡 <b>İpucu 3:</b> Doğru cevap: "<b>${esc(q.answer)}</b>"`;
+        hintBox.innerHTML = `🔊 Telaffuzu dinleyip yazmayı dene; bilemezsen <b>"Bilmiyorum"</b> ile doğru cevabı görebilirsin.`;
+        if (q.speak || q.speakAfter || q.answer) speak(String(q.speak || q.speakAfter || q.answer), 'en');
       }
       inp.focus();
     };

@@ -1753,6 +1753,99 @@ test('40. Madde 3: Başka maskot seçiliyse (Pamuk) ipucu, ders ve tuzak metinle
 });
 
 /* ============================================================
+   41. Madde 4: Harf/karakter ipuçları kaldırılmalı; kademeli ipucu sırası (a) durum -> (b) örnek -> (c) 2 şık eleme ve dinleme gizleme
+   ============================================================ */
+test('41. Madde 4: İpuçları harf/karakter vermemeli; Selamlaşma için (a) durum -> (b) örnek (maskeleme kuralıyla) -> (c) 2 şık silme çalışmalı', () => {
+  const exSrc = fs.readFileSync(path.join(ROOT, 'js/exercises.js'), 'utf8');
+  ok(!exSrc.includes('harfiyle başlıyor') && !exSrc.includes('karakter,'), 'js/exercises.js içinde harf/karakter sayısı ipuçları kalmamalı');
+
+  // 41.1 Selamlaşma en->tr (İngilizce görünür -> örnek cümle tam gösterilir): (a) durum -> (b) tam örnek -> (c) 2 yanlış şık sil
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['greetings:no'];
+      runLesson({ title: 'Selamlaşma', questions: [qEnToTr(w)] });
+    `);
+    const btn = window.document.getElementById('lessonSquirrelBtn');
+    const box = window.document.getElementById('lessonSquirrelClueBox');
+
+    btn.click();
+    ok(box.textContent.includes('reddederken'), '1. tık: Türkçe durum görünmeli');
+    ok(!box.textContent.includes('No, I am not hungry.'), '1. tıkta örnek cümle henüz çıkmamalı');
+
+    btn.click();
+    ok(box.textContent.includes('No, I am not hungry.'), '2. tık: en->tr soruda tam örnek cümle görünmeli');
+
+    btn.click();
+    const eliminated = window.document.querySelectorAll('#qarea .option.eliminated');
+    eq(eliminated.length, 2, '3. tık: iki yanlış şık silinmeli');
+  }
+
+  // 41.2 Selamlaşma tr->en (cevap İngilizce -> hedef kelime ___ ile gizlenir) & fine durumu kontrolü
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['greetings:fine'];
+      runLesson({ title: 'Selamlaşma', questions: [qTrToEn(w)] });
+    `);
+    const btn = window.document.getElementById('lessonSquirrelBtn');
+    const box = window.document.getElementById('lessonSquirrelClueBox');
+
+    btn.click();
+    ok(box.textContent.includes('her şeyin yolunda olduğunu'), 'fine için onaylanan Türkçe durum görünmeli');
+
+    btn.click();
+    ok(box.textContent.includes('I am ___, thanks.'), 'tr->en soruda hedef kelime ___ ile gizlenmeli');
+    ok(!/\bfine\b/i.test(box.textContent), 'İpucu cevabı doğrudan vermemeli');
+  }
+
+  // 41.3 Dinleme sorusu: Türkçe durum gösterilmemeli, örnek cümlede hedef kelime ___ ile gizlenmeli
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['greetings:hello'];
+      runLesson({ title: 'Selamlaşma', questions: [qListen(w)] });
+    `);
+    const btn = window.document.getElementById('lessonSquirrelBtn');
+    const box = window.document.getElementById('lessonSquirrelClueBox');
+
+    btn.click();
+    ok(!box.textContent.includes('genel selamlama'), 'Dinleme sorusunda cevabı ele veren Türkçe açıklama gösterilmemeli');
+    ok(box.textContent.includes('___, my name is Ali.'), 'Dinleme sorusunda örnek cümle ___ ile gizli görünmeli');
+  }
+
+  // 41.4 Verisi olmayan kelime (Renkler): yalnızca 2 yanlış şık silinmeli (uydurma durum/örnek yok)
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['colors:red'];
+      runLesson({ title: 'Renkler', questions: [qEnToTr(w)] });
+    `);
+    const btn = window.document.getElementById('lessonSquirrelBtn');
+    btn.click();
+    const eliminated = window.document.querySelectorAll('#qarea .option.eliminated');
+    eq(eliminated.length, 2, 'Verisi olmayan kelimede doğrudan 2 yanlış şık silinmeli');
+  }
+
+  // 41.5 Yazarak cevaplanan (type) soruda harf sayısı / cevabı açma olmamalı
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['greetings:hello'];
+      runLesson({ title: 'Selamlaşma', questions: [qType(w)] });
+    `);
+    const hintBtn = window.document.getElementById('hintBtn');
+    const hintBox = window.document.getElementById('hintBox');
+    hintBtn.click();
+    ok(hintBox.textContent.includes('genel selamlama'), 'type 1. ipucu: Türkçe durum');
+    hintBtn.click();
+    ok(hintBox.textContent.includes('___, my name is Ali.'), 'type 2. ipucu: gizli örnek cümle');
+    hintBtn.click();
+    ok(!/\bhello\b/i.test(hintBox.textContent), 'type 3. ipucu cevabı doğrudan vermemeli');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
