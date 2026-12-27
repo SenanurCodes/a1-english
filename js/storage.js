@@ -1078,11 +1078,12 @@ function classifyTurkishTrap(m = {}) {
   }
 
   // 5. Kelime / Kavram Eşleştirme & Birebir Çeviri Tuzağı
+  const activeMascot = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive() : { name: 'Yoldaş', icon: '🐾' };
   return metaFor(
     'vocab_recall',
-    '🌰 Kelime & Birebir Düşünme Tuzağı',
-    'Kelimeyi Türkçe karşılığıyla değil, Fındık\'ın palamut zulasındaki sesi ve resmiyle eşleştirerek hatırla!',
-    '🌰'
+    `${activeMascot.icon || '🐾'} Kelime & Birebir Düşünme Tuzağı`,
+    `Kelimeyi Türkçe karşılığıyla değil, ${activeMascot.name} ile birlikte sesi ve bağlamıyla eşleştirerek hatırla!`,
+    activeMascot.icon || '🐾'
   );
 }
 

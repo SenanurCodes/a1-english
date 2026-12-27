@@ -215,14 +215,16 @@ function getSquirrelQuestionClue(q) {
     const wordCount = ans.split(/\s+/).length;
     return `Aradığımız ifade <b>"${esc(firstChar)}..."</b> harfiyle başlıyor (${ans.length} karakter, ${wordCount} kelime). Telaffuzu dinlemek için 🔊 butonuna da basabilirsin!`;
   }
-  return 'Sorudaki anahtar kelimelere odaklan, Fındık sana güveniyor! 🐿️';
+  const m = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive() : { name: 'Yoldaş', icon: '🐾' };
+  return `Sorudaki anahtar kelimelere odaklan, ${esc(m.name)} sana güveniyor! ${esc(m.icon || '🐾')}`;
 }
 
 function getUnitLogicBanner(title = '') {
   const t = String(title || '').toLowerCase();
+  const m = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive() : { name: 'Yoldaş', itemIcon: '🐾' };
   let badge = '🧠 Türk Beyni için İngilizce İpucu';
   let trWay = 'Türkçeden kelime kelime çeviri yapmak ("I am agree" gibi) en büyük tuzaktır.';
-  let enWay = 'Her yeni kelimeyi Fındık\'ın gömdüğü bir palamut (🌰) gibi düşün; cümle kurarken önce 🚂 Kim? + 🚃 Ne yapıyor? sırasını izle!';
+  let enWay = `Her yeni kelimeyi ${m.name} ile birlikte biriktirdiğin bir hazine (${m.itemIcon || '🐾'}) gibi düşün; cümle kurarken önce 🚂 Kim? + 🚃 Ne yapıyor? sırasını izle!`;
 
   if (t.includes('be') || t.includes('tanışma') || t.includes('selam') || t.includes('aile') || t.includes('meslek')) {
     badge = '🧠 Türk Beyni vs İngilizce Mantığı';
@@ -343,7 +345,7 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
         if (!clueBox) return;
         const clueHtml = getSquirrelQuestionClue(q);
         clueBox.style.display = 'block';
-        clueBox.innerHTML = `🐿️ <b>Fındık'ın İpucu:</b> ${clueHtml}`;
+        clueBox.innerHTML = `${esc(activeMascot.icon || '🐾')} <b>${esc(activeMascot.name || 'Yoldaş')} — İpucu:</b> ${clueHtml}`;
         if (typeof window !== 'undefined' && typeof window.shimejiSay === 'function') {
           window.shimejiSay(clueHtml, '💡 Soru İpucu');
         }
@@ -457,7 +459,7 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
     $('#view').innerHTML = `
       <div class="lesson-end" style="--accent:${color}">
         <div class="end-emoji">${pct === 100 ? '🏆' : pct >= 70 ? '🎉' : '🌱'}</div>
-        <h1>${pct === 100 ? 'Kusursuz! Palamutlar Zulada!' : pct >= 70 ? 'Ders tamamlandı!' : 'Fındık seninle! Birlikte pekiştirelim'}</h1>
+        <h1>${pct === 100 ? 'Kusursuz! Hepsi Tamam!' : pct >= 70 ? 'Ders tamamlandı!' : `${esc(activeMascot.name || 'Yoldaş')} seninle! Birlikte pekiştirelim`}</h1>
         ${out.message ? `<p class="end-msg">${out.message}</p>` : ''}
         <div class="end-stats">
           <div class="stat-pill" style="--c:#51CF66"><span>Doğru</span><b>${correct}/${totalCount}</b></div>

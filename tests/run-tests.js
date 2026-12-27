@@ -1724,6 +1724,35 @@ test('39. Madde 2: Uygulama metinlerinde çalışmayan Seri Koruma / Streak Free
 });
 
 /* ============================================================
+   40. Madde 3: Sabit "Fındık" yazıları seçili maskotun adıyla dinamik gösterilmeli
+   ============================================================ */
+test('40. Madde 3: Başka maskot seçiliyse (Pamuk) ipucu, ders ve tuzak metinlerinde sabit Fındık yerine seçili maskot adı görünmeli', () => {
+  const { window, run } = createEnv();
+  run(`
+    store.setMascot('cat');
+    state.onboarded = true;
+    state.name = 'MaskotTest';
+    runLesson({
+      title: 'Genel',
+      questions: [{ kind: 'mc', unit: 'Genel', prompt: 'Test sorusu', options: ['a', 'b'], answer: 'a' }]
+    });
+  `);
+
+  const sqBtn = window.document.getElementById('lessonSquirrelBtn');
+  ok(Boolean(sqBtn), 'Ders ipucu butonu bulunmalı');
+  sqBtn.click();
+  const clueText = window.document.getElementById('lessonSquirrelClueBox')?.textContent || '';
+  ok(clueText.includes('Pamuk'), 'İpucu kutusunda seçili maskot (Pamuk) görünmeli: ' + clueText);
+  ok(!clueText.includes('Fındık'), 'Kedi seçiliyken ipucu kutusunda sabit Fındık görünmemeli');
+
+  const banner = run('getUnitLogicBanner("Genel")');
+  ok(banner.enWay.includes('Pamuk') && !banner.enWay.includes('Fındık'), 'Mantık bannerında seçili maskot (Pamuk) görünmeli');
+
+  const trap = run('classifyTurkishTrap({ q: "test", given: "x", correct: "y" })');
+  ok(trap.trapTip.includes('Pamuk') && !trap.trapTip.includes('Fındık'), 'Tuzak ipucunda seçili maskot (Pamuk) görünmeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

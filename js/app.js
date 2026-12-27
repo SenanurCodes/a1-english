@@ -1210,7 +1210,8 @@ function screenHome() {
       if (w) {
         const msgHtml = `${w.emoji || '🌰'} <b>"${esc(w.en)}"</b> = <b>"${esc(w.tr)}"</b> (${isWeakWord ? 'Zorlandığın kelime' : esc(targetUnit.title)}). Telaffuzunu seslendirdim!`;
         if (typeof window.shimejiSay === 'function') {
-          window.shimejiSay(msgHtml, '🌰 Fındık\'tan Kelime İpucu');
+          const activeM = mascotService.getActive();
+          window.shimejiSay(msgHtml, `${activeM.icon || '🐾'} ${activeM.name} — Kelime İpucu`);
         }
         if (helperOut) {
           helperOut.style.display = 'block';
@@ -1241,7 +1242,8 @@ function screenHome() {
       if (tip) {
         const tipHtml = `<b>${esc(tip.title)}:</b> ${esc(tip.rule)}<br><span class="muted small">Örnek: <b>"${esc(tip.en)}"</b> (${esc(tip.tr)})</span>`;
         if (typeof window.shimejiSay === 'function') {
-          window.shimejiSay(tipHtml, '📘 Fındık\'tan Gramer Tüyosu');
+          const activeM = mascotService.getActive();
+          window.shimejiSay(tipHtml, `📘 ${activeM.name} — Gramer Tüyosu`);
         }
         if (helperOut) {
           helperOut.style.display = 'block';
@@ -1949,7 +1951,7 @@ function screenLearn() {
 
   const STAGE_DIVIDERS_MAP = {
     A1: {
-      0: { tag: 'Aşama 1 / 3 · A1 Temelleri', title: '🌱 İlk Cümleler & Temel İletişim', sub: 'Tanışma, günlük nesneler ve "to be" / varlık cümlelerinin mantığı.', guideIcon: '🐿️', guideName: 'Fındık Rehberliğinde' },
+      0: { tag: 'Aşama 1 / 3 · A1 Temelleri', title: '🌱 İlk Cümleler & Temel İletişim', sub: 'Tanışma, günlük nesneler ve "to be" / varlık cümlelerinin mantığı.', guideIcon: mascotService.getActive().icon || '🐾', guideName: `${mascotService.getActive().name} Rehberliğinde` },
       9: { tag: 'Aşama 2 / 3 · Rutinler & Zaman', title: '🏡 Günlük Yaşam & Alışkanlıklar', sub: 'Geniş zaman (Present Simple), saatler, sayılar ve rutin aktiviteler.', guideIcon: '🐱', guideName: 'Pamuk Rehberliğinde' },
       18: { tag: 'Aşama 3 / 3 · Sosyal Hayat', title: '💬 Akıcı Diyaloglar & Soru Kalıpları', sub: 'Soru sorma, yer-yön tarifleri, tercihler ve A1 Final Hazırlığı.', guideIcon: '🐶', guideName: 'Dost Rehberliğinde' }
     },
@@ -4228,11 +4230,12 @@ function initShimejiCompanion() {
     const pct = Math.min(100, Math.round((doneWords / targetWords) * 100));
     const streakCount = typeof currentStreak === 'function' ? currentStreak() : 0;
 
+    const curMascotName = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive().name : 'Yoldaş';
     let message = '';
     if (mode === 'sleep') {
-      message = '💤 Fındık şu an mışıl mışıl dinleniyor. Birlikte çalışmaya devam etmek için onu uyandırabilirsin.';
+      message = `💤 ${curMascotName} şu an mışıl mışıl dinleniyor. Birlikte çalışmaya devam etmek için onu uyandırabilirsin.`;
     } else if (doneWords >= targetWords) {
-      message = 'Bugünün hedefi tamam! 🎉 Fındık seninle gurur duyuyor.';
+      message = `Bugünün hedefi tamam! 🎉 ${curMascotName} seninle gurur duyuyor.`;
     } else if (doneWords > 0) {
       message = `Harika gidiyorsun! <b>${remainingWords} kelime</b> kaldı.`;
     } else if (streakCount === 0) {
@@ -4971,8 +4974,10 @@ function initShimejiCompanion() {
     giveSmartHelp
   };
 
-  window.shimejiSay = (htmlText, badgeTitle = '🐿️ Fındık') => {
-    showBubble(htmlText, badgeTitle, 8500);
+  window.shimejiSay = (htmlText, badgeTitle = null) => {
+    const activeM = (typeof mascotService !== 'undefined' && mascotService.getActive) ? mascotService.getActive() : { icon: '🐾', name: 'Yoldaş' };
+    const resolvedTitle = badgeTitle || `${activeM.icon || '🐾'} ${activeM.name}`;
+    showBubble(htmlText, resolvedTitle, 8500);
     if (mode !== 'sleep') setMode('jump', 20);
   };
 
