@@ -158,6 +158,30 @@ function buildB2BossTest() {
 }
 
 
+const SUPPORT_REPORT_EMAIL = 'senanurcodes@gmail.com';
+const REPORT_APP_VERSION = '2.9.67';
+
+function buildQuestionReportMailto(unitTitle, q) {
+  const unitLabel = String((q && q.unit) || unitTitle || 'Bilinmeyen Ünite').trim().slice(0, 120);
+  const rawPrompt = q
+    ? stripTags(q.rawQ || q.prompt || q.target || q.tr || q.speak || (Array.isArray(q.pairs) ? q.pairs.map(p => (Array.isArray(p) ? p[0] : p.left)).join(', ') : ''))
+    : '';
+  const questionText = String(rawPrompt || 'Soru metni yok').replace(/\s+/g, ' ').trim().slice(0, 240);
+  const ver = (typeof APP_VERSION === 'string' && APP_VERSION) ? APP_VERSION : REPORT_APP_VERSION;
+  const subject = `PatiLingo Hata Bildirimi — ${unitLabel}`;
+  const body = [
+    'Merhaba,',
+    '',
+    'Aşağıdaki soruda bir hata fark ettim:',
+    `- Ünite: ${unitLabel}`,
+    `- Soru: ${questionText}`,
+    `- Uygulama Sürümü: v${ver}`,
+    '',
+    'Açıklama:'
+  ].join('\n');
+  return `mailto:${SUPPORT_REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
 /* ---------- Ders oynatıcı ---------- */
 let lessonKeyHandler = null;
 document.addEventListener('keydown', e => { if (lessonKeyHandler) lessonKeyHandler(e); });
@@ -282,6 +306,9 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
       <div id="lessonSquirrelClueBox" style="display:none;padding:10px 14px;margin-bottom:14px;border-radius:12px;background:color-mix(in srgb, #F59E0B 12%, var(--card-bg, #fff));border:1px solid rgba(245, 158, 11, 0.35);font-size:0.88rem;line-height:1.45;"></div>
       ` : ''}
       <div class="q-area" id="qarea"></div>
+      <div class="q-report-row" style="display:flex;justify-content:flex-end;margin-top:6px;">
+        <a class="btn btn-ghost sm report-issue-btn" id="questionReportBtn" href="mailto:${SUPPORT_REPORT_EMAIL}" style="font-size:0.78rem;opacity:0.8;" aria-label="Bu soruda hata bildir">🚩 Hata bildir</a>
+      </div>
       <div class="feedback" id="feedback"></div>
     </div>`;
 
@@ -324,6 +351,10 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
           speak(String(q.speak || q.answer), 'en');
         }
       };
+    }
+    const reportBtn = $('#questionReportBtn');
+    if (reportBtn) {
+      reportBtn.setAttribute('href', buildQuestionReportMailto(title, q));
     }
     fb.className = 'feedback'; fb.innerHTML = '';
     area.innerHTML = '';
@@ -385,6 +416,7 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
     }
 
     const fb = $('#feedback');
+    const fbReportHref = buildQuestionReportMailto(title, q);
     fb.className = `feedback show ${skipped ? 'neutral' : (effectiveOk ? 'ok' : 'bad')}`;
     fb.innerHTML = `
       <div class="fb-inner">
@@ -393,6 +425,7 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
           ${skipped ? `<div class="muted small" style="font-weight:700;margin-top:2px;">${bossGate ? 'Sesli soru atlandı; enerjin düşmedi ve yerine yeni soru eklendi.' : 'Sesli soru atlandı; puan ve başarı oranına dahil edilmedi.'} Doğrusu: <b>${esc(correct)}</b></div>` : (!effectiveOk && correct ? `<div class="fb-correct">Doğru cevap: <b>${esc(correct)}</b></div>` : '')}
           ${(!effectiveOk && !skipped && trapMeta) ? `<div class="fb-explain" style="margin-top:4px;"><b>${esc(trapMeta.trapTitle)}:</b> ${esc(trapMeta.trapTip)}</div>` : ''}
           ${q.explain ? `<div class="fb-explain">💡 ${esc(q.explain)}</div>` : ''}
+          <div style="margin-top:6px;"><a class="btn btn-ghost sm report-issue-btn" id="feedbackReportBtn" href="${esc(fbReportHref)}" style="font-size:0.76rem;padding:4px 8px;opacity:0.85;" aria-label="Bu soruda hata bildir">🚩 Hata bildir</a></div>
         </div>
         <button class="btn btn-big ${skipped ? 'btn-secondary' : (effectiveOk ? 'btn-green' : 'btn-red')}" id="nextBtn">Devam →</button>
       </div>`;

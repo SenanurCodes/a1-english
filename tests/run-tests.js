@@ -1675,6 +1675,45 @@ test('37. Madde 5: deleteCurrentAccount prompt() çağırmamalı, type="password
 });
 
 /* ============================================================
+   38. Madde 1: Her soru ekranında ve cevap geri bildiriminde "Hata bildir" mailto düğmesi
+   ============================================================ */
+test('38. Madde 1: Soru ekranı ve geri bildirimde privacy.html e-postasına kişisel veri eklemeden Hata bildir mailto açılmalı', () => {
+  const { window, run } = createEnv();
+  run(`
+    state.onboarded = true;
+    state.name = 'GizliKullaniciAdi';
+    store.setAuth({ uid: 'uid_secret_99', email: 'gizli@kisisel.com', displayName: 'GizliKullaniciAdi' }, false, 'firebase');
+    state.onboarded = true;
+    state.name = 'GizliKullaniciAdi';
+    runLesson({
+      title: 'Selamlaşma',
+      questions: [{ kind: 'mc', unit: 'Selamlaşma', prompt: '"hello" Türkçede ne demek?', options: ['merhaba', 'hayır'], answer: 'merhaba' }]
+    });
+  `);
+
+  const qBtn = window.document.getElementById('questionReportBtn');
+  ok(Boolean(qBtn), 'Soru ekranında #questionReportBtn bulunmalı');
+  const qHref = qBtn.getAttribute('href') || '';
+  ok(qHref.startsWith('mailto:senanurcodes@gmail.com?'), 'mailto privacy.html adresine (senanurcodes@gmail.com) gitmeli');
+  const decodedQ = decodeURIComponent(qHref);
+  ok(decodedQ.includes('Selamlaşma'), 'Konu/gövdede ünite adı yer almalı');
+  ok(decodedQ.includes('"hello" Türkçede ne demek?'), 'Gövdede soru metni yer almalı');
+  ok(decodedQ.includes('v2.9.67'), 'Gövdede uygulama sürümü yer almalı');
+  ok(!decodedQ.includes('GizliKullaniciAdi') && !decodedQ.includes('gizli@kisisel.com') && !decodedQ.includes('uid_secret_99'), 'Kişisel veriler e-postaya otomatik eklenmemeli');
+
+  // Bir şık tıkla -> geri bildirimde de #feedbackReportBtn görünmeli
+  const firstOpt = window.document.querySelector('#qarea .choice, #qarea button[data-v]');
+  ok(Boolean(firstOpt), 'Seçenek butonu bulunmalı');
+  firstOpt.click();
+  const fbBtn = window.document.getElementById('feedbackReportBtn');
+  ok(Boolean(fbBtn), 'Cevap geri bildiriminde #feedbackReportBtn bulunmalı');
+  const fbHref = decodeURIComponent(fbBtn.getAttribute('href') || '');
+  ok(fbHref.startsWith('mailto:senanurcodes@gmail.com?'), 'Geri bildirim mailto adresi doğru olmalı');
+  ok(fbHref.includes('Selamlaşma') && fbHref.includes('v2.9.67'), 'Geri bildirim mailto ünite ve sürüm içermeli');
+  ok(!fbHref.includes('GizliKullaniciAdi') && !fbHref.includes('gizli@kisisel.com'), 'Geri bildirim mailto kişisel veri içermemeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
