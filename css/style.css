@@ -4609,15 +4609,42 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
     left: auto !important;
     right: 0 !important;
     bottom: calc(env(safe-area-inset-bottom, 0px) + 78px) !important;
-    width: 34px !important;
-    height: 34px !important;
-    padding: 3px !important;
+    width: 36px !important;
+    height: 36px !important;
+    box-sizing: border-box !important;
+    padding: 4px !important;
     border-radius: 12px 0 0 12px !important;
     background: var(--card, rgba(255, 255, 255, 0.94)) !important;
     border: 1px solid var(--line, rgba(148, 163, 184, 0.35)) !important;
     border-right: none !important;
     box-shadow: -2px 4px 12px rgba(15, 23, 42, 0.14) !important;
     transition: transform 0.2s ease, opacity 0.2s ease !important;
+  }
+  .shimeji-pet .shimeji-sprite-wrap {
+    width: 100% !important;
+    height: 100% !important;
+    overflow: hidden !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .shimeji-pet #shimejiSpriteInner {
+    width: 100% !important;
+    height: 100% !important;
+    transform: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+  .shimeji-pet .shimeji-sprite-wrap svg {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    transform: none !important;
+    animation: none !important;
+    display: block !important;
+    overflow: hidden !important;
   }
   .shimeji-pet.is-scrolling {
     transform: translateX(14px) !important;

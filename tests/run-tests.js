@@ -1564,6 +1564,7 @@ test('36. Madde 4: 360px (<=420px) mobilde maskot sağ kenara sabit küçük dü
   ok(wMatch && Number(wMatch[1]) <= 38, '360px mobilde maskot kenar düğmesi genişliği <=38px olmalı');
   ok(mobileBlock.includes('.shimeji-pet.is-scrolling'), 'Kaydırma sırasında içeriği örtmemesi için .shimeji-pet.is-scrolling kuralı olmalı');
   ok(mobileBlock.includes('.shimeji-legend-badge'), 'Dar mobilde etiket metninin içeriğe taşmaması için .shimeji-legend-badge gizlenmeli');
+  ok(mobileBlock.includes('.shimeji-sprite-wrap svg') && /max-width:\s*100%\s*!important/.test(mobileBlock), '360px kenar düğmesinde maskot SVG kutuya tam sığmalı ve taşmamalı');
 });
 
 /* ============================================================
