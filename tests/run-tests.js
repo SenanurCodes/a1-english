@@ -1898,6 +1898,40 @@ test('42. Madde 5: Kelime yanlışında genel tuzak yerine seçilen+doğru EN-TR
 });
 
 /* ============================================================
+   43. Madde 1 (Yeni): İki yerel hesap olan cihazda sayfa açılınca openLocalAccountMigrationModal otomatik açılmalı
+   ============================================================ */
+test('43. Sayfa açılışında iki yerel hesap varsa taşıma penceresi otomatik açılmalı ve Şimdilik Vazgeç hiçbir veriyi silmemeli', async () => {
+  const { window, run } = createEnv({
+    localStorage: {
+      patilingo_local_accounts: JSON.stringify({
+        'bir@loc.test': { uid: 'u_open_1', email: 'bir@loc.test', displayName: 'Birinci', salt: 's1', passHash: 'h1' },
+        'iki@loc.test': { uid: 'u_open_2', email: 'iki@loc.test', displayName: 'Ikinci', salt: 's2', passHash: 'h2' }
+      }),
+      a1english_v2_profile_u_open_1: JSON.stringify({
+        schemaVersion: 1, onboarded: true, name: 'Birinci', xp: 310,
+        units: { greetings: { done: true, best: 100, attempts: 1, correct: 10, total: 10 } }
+      }),
+      a1english_v2_profile_u_open_2: JSON.stringify({
+        schemaVersion: 1, onboarded: true, name: 'Ikinci', xp: 140,
+        units: { numbers: { done: true, best: 90, attempts: 1, correct: 9, total: 10 } }
+      })
+    }
+  });
+  await new Promise(r => setTimeout(r, 30));
+
+  const pickBtns = window.document.querySelectorAll('.legacy-acc-pick-btn');
+  eq(pickBtns.length, 2, 'Sayfa açılışında 2 yerel hesap için seçim penceresi otomatik açılmalı');
+
+  const cancelBtn = window.document.getElementById('cancelLegacyPickBtn');
+  ok(Boolean(cancelBtn), 'Şimdilik Vazgeç butonu bulunmalı');
+  cancelBtn.click();
+
+  ok(Boolean(run('localStorage.getItem("patilingo_local_accounts")')), 'Şimdilik Vazgeç tıklandığında patilingo_local_accounts silinmemeli');
+  eq(JSON.parse(run('localStorage.getItem("a1english_v2_profile_u_open_1")')).xp, 310, 'Birinci hesabın verisi silinmemeli');
+  eq(JSON.parse(run('localStorage.getItem("a1english_v2_profile_u_open_2")')).xp, 140, 'İkinci hesabın verisi silinmemeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

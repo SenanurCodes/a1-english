@@ -3733,6 +3733,22 @@ window.openLocalAccountMigrationModal = function openLocalAccountMigrationModal(
   if ($('#cancelLegacyPickBtn')) $('#cancelLegacyPickBtn').onclick = closeModal;
 };
 
+function checkPendingLegacyLocalAccountMigration() {
+  if (window.__legacyLocalMigrationPrompted) return;
+  if (typeof authService === 'undefined' || typeof authService.migrateLegacyLocalAccounts !== 'function') return;
+  const res = authService.migrateLegacyLocalAccounts();
+  if (res && res.reason === 'selection-required' && Array.isArray(res.candidates) && res.candidates.length >= 2) {
+    window.__legacyLocalMigrationPrompted = true;
+    window.openLocalAccountMigrationModal(res.candidates);
+  }
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => setTimeout(checkPendingLegacyLocalAccountMigration, 0));
+} else {
+  setTimeout(checkPendingLegacyLocalAccountMigration, 0);
+}
+
 /* ============================================================
    Güvenlik Doğrulaması: Parola Modalı (prompt() yerine type="password")
    ============================================================ */
