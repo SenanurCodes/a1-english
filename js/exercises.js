@@ -43,15 +43,15 @@ function qSpeak(w) {
 function qMatch(words) {
   return { kind: 'match', pairs: words.map(w => ({ left: w.en, right: w.tr, key: w.key })), unit: UNIT_BY_ID[words[0].unitId].en };
 }
-function qGrammarMC(unit, [q, opts]) {
+function qGrammarMC(unit, [q, opts, why]) {
   const answer = opts[0];
   return {
-    kind: 'mc', prompt: esc(q).replace('___', '<span class="blank">___</span>'), options: shuffle(opts), answer,
-    speakAfter: q.replace(/\s*\(.*?\)\s*/g, ' ').replace('___', answer).trim(), unit: unit.en, rawQ: q
+    kind: 'mc', qType: 'grammar', prompt: esc(q).replace('___', '<span class="blank">___</span>'), options: shuffle(opts), answer,
+    speakAfter: q.replace(/\s*\(.*?\)\s*/g, ' ').replace('___', answer).trim(), unit: unit.en, rawQ: q, why: why || ''
   };
 }
-function qOrder(unit, [s, tr]) {
-  return { kind: 'order', tr, answer: s, words: shuffle(s.split(' ')), unit: unit ? unit.en : '' };
+function qOrder(unit, [s, tr, why]) {
+  return { kind: 'order', qType: 'grammar', tr, answer: s, words: shuffle(s.split(' ')), unit: unit ? unit.en : '', why: why || '' };
 }
 
 function buildVocabLesson(unit) {
@@ -186,6 +186,32 @@ function buildQuestionReportMailto(unitTitle, q) {
     'Açıklama:'
   ].join('\n');
   return `mailto:${SUPPORT_REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function buildVocabWrongFeedbackHtml(q, given, correct) {
+  const lines = [];
+  const all = (typeof ALL_WORDS !== 'undefined' && Array.isArray(ALL_WORDS)) ? ALL_WORDS : [];
+  const findWord = (val) => {
+    const clean = String(val || '').trim().toLowerCase();
+    if (!clean || clean === '(bilmiyorum)') return null;
+    return all.find(w => w.en.toLowerCase() === clean || w.tr.toLowerCase() === clean) || null;
+  };
+  const chosenWord = findWord(given);
+  const correctWord = (q.wordKey && typeof WORD_BY_KEY !== 'undefined' && WORD_BY_KEY[q.wordKey])
+    ? WORD_BY_KEY[q.wordKey]
+    : (q.wordEn && q.wordTr ? { en: q.wordEn, tr: q.wordTr } : findWord(correct));
+
+  if (chosenWord) {
+    lines.push(`<div class="fb-explain" id="fbChosenPair">Seçtiğin: <b>${esc(chosenWord.en)}</b> = ${esc(chosenWord.tr)}</div>`);
+  }
+  if (correctWord) {
+    lines.push(`<div class="fb-explain" id="fbCorrectPair">Doğrusu: <b>${esc(correctWord.en)}</b> = ${esc(correctWord.tr)}</div>`);
+  }
+  const meta = getWordMetaForQuestion(q);
+  if (meta && meta.example) {
+    lines.push(`<div class="fb-explain" id="fbExampleLine">💬 <b>Örnek:</b> ${esc(meta.example)}</div>`);
+  }
+  return lines.join('');
 }
 
 /* ---------- Ders oynatıcı ---------- */
@@ -526,13 +552,21 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
 
     const fb = $('#feedback');
     const fbReportHref = buildQuestionReportMailto(title, q);
+    const isVocabQ = Boolean(q.qType === 'vocab' || q.wordKey || q.wordEn);
+    const vocabWrongHtml = (!effectiveOk && !skipped && isVocabQ) ? buildVocabWrongFeedbackHtml(q, given, correct) : '';
+    const grammarWhyHtml = (!effectiveOk && !skipped && !isVocabQ && q.why)
+      ? `<div class="fb-explain" id="fbWhyBox" style="margin-top:4px;"><b>Neden?</b> ${esc(q.why)}</div>`
+      : '';
+    const showLegacyTrap = Boolean(!effectiveOk && !skipped && !isVocabQ && !grammarWhyHtml && trapMeta);
     fb.className = `feedback show ${skipped ? 'neutral' : (effectiveOk ? 'ok' : 'bad')}`;
     fb.innerHTML = `
       <div class="fb-inner">
         <div class="fb-text">
-          <div class="fb-title">${skipped ? 'Soru Atlandı (Nötr) ⏩' : (effectiveOk ? pickOne(['Harika! 🌰 +1 Palamut Zulada!', 'Süper! ⭐', 'Doğru! ✅', 'Mükemmel! 🌟', 'Aferin! 👏']) : 'Küçük Bir Tuzak! 🪤')}</div>
-          ${skipped ? `<div class="muted small" style="font-weight:700;margin-top:2px;">${bossGate ? 'Sesli soru atlandı; enerjin düşmedi ve yerine yeni soru eklendi.' : 'Sesli soru atlandı; puan ve başarı oranına dahil edilmedi.'} Doğrusu: <b>${esc(correct)}</b></div>` : (!effectiveOk && correct ? `<div class="fb-correct">Doğru cevap: <b>${esc(correct)}</b></div>` : '')}
-          ${(!effectiveOk && !skipped && trapMeta) ? `<div class="fb-explain" style="margin-top:4px;"><b>${esc(trapMeta.trapTitle)}:</b> ${esc(trapMeta.trapTip)}</div>` : ''}
+          <div class="fb-title">${skipped ? 'Soru Atlandı (Nötr) ⏩' : (effectiveOk ? pickOne(['Harika! ⭐', 'Süper! ⭐', 'Doğru! ✅', 'Mükemmel! 🌟', 'Aferin! 👏']) : (isVocabQ || grammarWhyHtml ? 'Tekrar Bakalım' : 'Küçük Bir Tuzak! 🪤'))}</div>
+          ${skipped ? `<div class="muted small" style="font-weight:700;margin-top:2px;">${bossGate ? 'Sesli soru atlandı; enerjin düşmedi ve yerine yeni soru eklendi.' : 'Sesli soru atlandı; puan ve başarı oranına dahil edilmedi.'} Doğrusu: <b>${esc(correct)}</b></div>` : (!effectiveOk && correct && !vocabWrongHtml ? `<div class="fb-correct">Doğru cevap: <b>${esc(correct)}</b></div>` : '')}
+          ${vocabWrongHtml}
+          ${grammarWhyHtml}
+          ${showLegacyTrap ? `<div class="fb-explain" style="margin-top:4px;"><b>${esc(trapMeta.trapTitle)}:</b> ${esc(trapMeta.trapTip)}</div>` : ''}
           ${q.explain ? `<div class="fb-explain">💡 ${esc(q.explain)}</div>` : ''}
           <div style="margin-top:6px;"><a class="btn btn-ghost sm report-issue-btn" id="feedbackReportBtn" href="${esc(fbReportHref)}" style="font-size:0.76rem;padding:4px 8px;opacity:0.85;" aria-label="Bu soruda hata bildir">🚩 Hata bildir</a></div>
         </div>

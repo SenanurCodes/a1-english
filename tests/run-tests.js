@@ -1846,6 +1846,58 @@ test('41. Madde 4: İpuçları harf/karakter vermemeli; Selamlaşma için (a) du
 });
 
 /* ============================================================
+   42. Madde 5: Yanlış cevap açıklaması (kelime EN-TR + örnek cümle, A1 tobe Neden? açıklaması)
+   ============================================================ */
+test('42. Madde 5: Kelime yanlışında genel tuzak yerine seçilen+doğru EN-TR ve örnek cümle; tobe gramerinde Neden? açıklaması görünmeli', () => {
+  // 42.1 Selamlaşma kelimesinde yanlış cevap -> seçilen EN-TR + doğru EN-TR + örnek cümle (tuzak metni yok!)
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['greetings:hello'];
+      const q = { ...qEnToTr(w), options: ['merhaba', 'hayır', 'evet', 'lütfen'] };
+      runLesson({ title: 'Selamlaşma', questions: [q] });
+    `);
+    const wrongBtn = [...window.document.querySelectorAll('#qarea .option')].find(b => b.dataset.v === 'hayır');
+    wrongBtn.click();
+    const fb = window.document.getElementById('feedback');
+    ok(fb.textContent.includes('no = hayır'), 'Seçilen kelimenin EN-TR karşılığı görünmeli: ' + fb.textContent);
+    ok(fb.textContent.includes('hello = merhaba'), 'Doğru kelimenin EN-TR karşılığı görünmeli');
+    ok(fb.textContent.includes('Hello, my name is Ali.'), 'Varsa örnek cümle görünmeli');
+    ok(!fb.textContent.includes('Küçük Bir Tuzak'), 'Kelime yanlışında genel tuzak metni gösterilmemeli');
+  }
+
+  // 42.2 Örnek cümlesi olmayan kelimede (Renkler) uydurma örnek cümle olmamalı
+  {
+    const { window, run } = createEnv();
+    run(`
+      const w = WORD_BY_KEY['colors:red'];
+      const q = { ...qEnToTr(w), options: ['kırmızı', 'mavi', 'yeşil', 'sarı'] };
+      runLesson({ title: 'Renkler', questions: [q] });
+    `);
+    const wrongBtn = [...window.document.querySelectorAll('#qarea .option')].find(b => b.dataset.v === 'mavi');
+    wrongBtn.click();
+    const fb = window.document.getElementById('feedback');
+    ok(fb.textContent.includes('blue = mavi') && fb.textContent.includes('red = kırmızı'), 'Seçilen ve doğru EN-TR çiftleri görünmeli');
+    eq(Boolean(window.document.getElementById('fbExampleLine')), false, 'Örnek cümlesi olmayan kelimede uydurma örnek gösterilmemeli');
+  }
+
+  // 42.3 İlk A1 gramer ünitesi (tobe) yanlış cevap -> Neden? açıklaması görünmeli
+  {
+    const { window, run } = createEnv();
+    run(`
+      const u = UNIT_BY_ID['tobe'];
+      const q = qGrammarMC(u, u.mc[0]);
+      runLesson({ title: u.title, questions: [q] });
+    `);
+    const wrongBtn = [...window.document.querySelectorAll('#qarea .option')].find(b => b.dataset.v !== 'am');
+    wrongBtn.click();
+    const whyBox = window.document.getElementById('fbWhyBox');
+    ok(Boolean(whyBox), 'tobe sorusunda #fbWhyBox görünmeli');
+    ok(whyBox.textContent.includes('Neden?') && whyBox.textContent.includes('"I"'), 'Sade Türkçe Neden? açıklaması görünmeli');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

@@ -35,13 +35,22 @@ const RAW_UNITS = [
       <p>Kısaltmalar: I'm, you're, he's, she's, it's, we're, they're</p>`,
     examples: [['I am a student.', 'Ben bir öğrenciyim.'], ['She is happy.', 'O mutlu.'], ['Are you tired?', 'Yorgun musun?'], ["They aren't at home.", 'Onlar evde değil.']],
     mc: [
-      ['I ___ a student.', ['am', 'is', 'are']], ['She ___ my sister.', ['is', 'am', 'are']],
-      ['They ___ from Turkey.', ['are', 'is', 'am']], ['We ___ happy.', ['are', 'is', 'am']],
-      ['It ___ a cat.', ['is', 'are', 'am']], ['You ___ my friend.', ['are', 'is', 'am']],
-      ['He ___ not a doctor.', ['is', 'are', 'am']], ['___ you hungry?', ['Are', 'Is', 'Am']],
-      ['My mother ___ at home.', ['is', 'are', 'am']], ['I ___ not tired.', ['am', 'is', 'are']]
+      ['I ___ a student.', ['am', 'is', 'are'], '"I" (ben) öznesiyle her zaman "am" kullanılır.'],
+      ['She ___ my sister.', ['is', 'am', 'are'], '"She" (o - kadın) tekil özne olduğu için "is" kullanılır.'],
+      ['They ___ from Turkey.', ['are', 'is', 'am'], '"They" (onlar) çoğul özne olduğu için "are" kullanılır.'],
+      ['We ___ happy.', ['are', 'is', 'am'], '"We" (biz) çoğul özne olduğu için "are" kullanılır.'],
+      ['It ___ a cat.', ['is', 'are', 'am'], '"It" (o - hayvan/nesne) tekil özne olduğu için "is" kullanılır.'],
+      ['You ___ my friend.', ['are', 'is', 'am'], '"You" (sen/siz) öznesiyle her zaman "are" kullanılır.'],
+      ['He ___ not a doctor.', ['is', 'are', 'am'], '"He" (o - erkek) tekil özne olduğu için "is" kullanılır. Olumsuz yapmak için hemen arkasına "not" eklenir.'],
+      ['___ you hungry?', ['Are', 'Is', 'Am'], '"You" öznesiyle "are" kullanılır. Soru cümlesinde "Are" özneden önce başa gelir.'],
+      ['My mother ___ at home.', ['is', 'are', 'am'], '"My mother" (annem) tekil bir kişidir ve "she" yerine geçer. Bu yüzden "is" kullanılır.'],
+      ['I ___ not tired.', ['am', 'is', 'are'], '"I" (ben) öznesiyle her zaman "am" kullanılır. Olumsuz yapmak için arkasına "not" gelir.']
     ],
-    order: [['I am from Turkey', "Ben Türkiye'denim."], ['She is a teacher', 'O bir öğretmen.'], ['Are you a student', 'Sen öğrenci misin?']]
+    order: [
+      ['I am from Turkey', "Ben Türkiye'denim.", 'İngilizce düz cümlede önce özne (I), sonra fiil (am) gelir. "from Turkey" ise nereden olduğunu belirtir.'],
+      ['She is a teacher', 'O bir öğretmen.', 'Önce özne (She), ardından tekil özneye uygun fiil (is) gelir. Tekil mesleklerin önüne "a" konur.'],
+      ['Are you a student', 'Sen öğrenci misin?', 'Soru cümlesinde "to be" fiili (Are) özneden (you) önce başa gelir.']
+    ]
   },
   {
     id: 'numbers_0_50', type: 'vocab', title: 'Sayılar: 0 - 50', en: 'Numbers: 0 to 50', emoji: '1️⃣',
