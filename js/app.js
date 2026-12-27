@@ -1973,6 +1973,7 @@ function screenLearn() {
   };
 
   const STAGE_DIVIDERS = STAGE_DIVIDERS_MAP[lvl] || STAGE_DIVIDERS_MAP.A1;
+  const activeNextForLevel = unitsToShow.find(u => isUnlocked(u.index) && !unitStats(u.id).done) || unitsToShow.find(u => isUnlocked(u.index));
 
   view().innerHTML = `
     <div class="page">
@@ -2023,10 +2024,11 @@ function screenLearn() {
           </div>
           <p class="muted small" style="margin:8px 0 12px;">Tüm A1 ünitelerini tamamladığında <b>A1 Seviye Final Sınavı</b> açılır ve başarıyla bitirdiğinde <b>A2 Seviyesi</b>'ne geçiş yapabilirsin.</p>
           <div class="progress" style="height:10px;"><div class="bar rainbow" style="width:${pctA1}%"></div></div>
-          <div style="display:flex;justify-content:space-between;font-size:0.8rem;font-weight:800;color:var(--muted);margin-top:6px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.85rem;font-weight:800;color:var(--muted);margin-top:6px;">
             <span>${doneA1} / ${countA1} Ünite Tamamlandı</span>
             <span>%${pctA1}</span>
           </div>
+          ${activeNextForLevel ? `<a class="btn btn-primary w-full justify-center" id="worldStartLessonBtn" href="#/lesson/${activeNextForLevel.id}" style="margin-top:10px;">▶ Derse Başla: ${esc(activeNextForLevel.title)}</a>` : ''}
         </div>
       ` : lvl === 'A2' ? `
         <div class="card world-card" style="border-color:var(--primary);">
@@ -2449,23 +2451,23 @@ function renderUnitProgressionCard(u) {
   const activeU = nextUnit() || UNITS[0];
   const unitUrl = x => x.type === 'vocab' ? `#/cards/${x.id}` : `#/grammar/${x.id}`;
 
-  // Chapter status calculation
+  // Bölüm durumu (yalnızca Türkçe)
   const isCurrent = u.index === state.unlockedUpTo;
   let status = 'locked';
-  let statusDisplay = 'Locked';
+  let statusDisplay = 'Kilitli';
   if (s.done) {
     status = 'completed';
-    statusDisplay = 'Completed';
+    statusDisplay = 'Tamamlandı';
   } else if (unlocked) {
     if (s.attempts > 0) {
       status = 'in-progress';
-      statusDisplay = 'In-Progress';
+      statusDisplay = 'Devam Ediyor';
     } else if (isCurrent) {
       status = 'current';
-      statusDisplay = 'Current';
+      statusDisplay = 'Sıradaki';
     } else {
       status = 'in-progress';
-      statusDisplay = 'In-Progress';
+      statusDisplay = 'Devam Ediyor';
     }
   }
   u.status = status;
@@ -2473,44 +2475,37 @@ function renderUnitProgressionCard(u) {
   u.progress = s.done ? 100 : (s.best || (s.attempts ? 50 : 0));
 
   return `
-    <div class="card chapter-progression-card chapter-detail-panel" id="chapterProgressionCard" data-status="${status}" data-chapter="${chapterNum}" style="margin-bottom:16px;border-left:4px solid ${u.color};">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
-        <div>
-          <div class="muted small" style="font-weight:700;">📚 Bölüm İlerlemesi (Chapter Progression)</div>
-          <h3 style="margin:2px 0 0;font-size:1.05rem;">Bölüm ${chapterNum} / ${levelUnits.length} · ${u.level} Müfredatı (${esc(u.title)})</h3>
+    <div class="card chapter-progression-card chapter-detail-panel" id="chapterProgressionCard" data-status="${status}" data-chapter="${chapterNum}" style="margin-bottom:12px;border-left:4px solid ${u.color};">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+        <div style="min-width:0;">
+          <div class="muted small" style="font-weight:700;">📚 Bölüm ${chapterNum} / ${levelUnits.length} · ${u.level}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span class="badge chapter-status-label status-${status}" id="chapterProgressionStatusLabel" data-status="${status}" style="font-weight:800;text-transform:capitalize;padding:4px 12px;border-radius:99px;">
-            Status: ${statusDisplay}
-          </span>
-          <span class="badge" style="font-weight:800;background:${unlocked ? 'var(--primary)' : 'var(--card-hover)'};color:${unlocked ? '#fff' : 'var(--text)'};">
-            ${unlocked ? (s.done ? '✅ Tamamlandı' : '🔓 Açık') : '🔒 Kilitli'}
-          </span>
-        </div>
+        <span class="badge chapter-status-label status-${status}" id="chapterProgressionStatusLabel" data-status="${status}" style="font-weight:800;padding:4px 10px;border-radius:99px;flex-shrink:0;">
+          ${unlocked ? (s.done ? '✅' : '🔓') : '🔒'} ${statusDisplay}
+        </span>
       </div>
 
-      <div style="background:var(--card-hover);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:12px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px;font-size:0.88rem;">
-          <span><b>${u.level} Bölüm İlerlemesi:</b> ${doneInLevel} / ${levelUnits.length} Bölüm (%${levelPct})</span>
-          <span class="chapter-status-label" data-status="${status}"><b>Durum (Status):</b> ${statusDisplay} (%${u.progress})</span>
+      <div style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:0.88rem;">
+          <span><b>${u.level} İlerlemesi:</b> ${doneInLevel} / ${levelUnits.length} Ünite</span>
+          <b>%${levelPct}</b>
         </div>
-        <div class="progress thick" style="margin-bottom:6px;"><div class="bar rainbow" style="width:${levelPct}%;"></div></div>
-        <div class="muted small">Genel Kurs Tamamlama: <b>${lvl.done} / ${UNITS.length} Ünite (%${lvl.pct})</b> tamamlandı.</div>
+        <div class="progress thick"><div class="bar rainbow" style="width:${levelPct}%;"></div></div>
       </div>
 
-      ${!unlocked ? `
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;border-radius:10px;background:color-mix(in srgb, var(--primary) 8%, var(--card-bg, #fff));margin-bottom:10px;">
-          <div class="small">
-            🔒 <b>Bu bölümün alıştırmaları henüz kilitli (Status: ${statusDisplay}).</b> Konu anlatımını ve örnekleri inceleyebilirsin; alıştırmaları açmak için sıradaki açık bölümü tamamla${prevU ? ` (Önceki bölüm: <b>${esc(prevU.title)}</b>)` : ''}.
-          </div>
-          <a class="btn btn-primary sm" href="#/lesson/${activeU.id}">▶ Sıradaki Açık Bölüme Git: ${esc(activeU.title)}</a>
+      ${unlocked ? `
+        <a class="btn btn-big btn-primary w-full justify-center" id="unitStartLessonBtn" href="#/lesson/${u.id}" style="margin-bottom:8px;">▶ ${s.attempts ? 'Tekrar Çalış' : 'Derse Başla'}</a>
+      ` : `
+        <div style="display:flex;flex-direction:column;gap:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb, var(--primary) 8%, var(--card-bg, #fff));margin-bottom:8px;">
+          <div class="small">🔒 Bu ünite kilitli. Açmak için sıradaki üniteyi tamamla.</div>
+          <a class="btn btn-primary w-full justify-center" id="unitStartLessonBtn" href="#/lesson/${activeU.id}">▶ Derse Başla: ${esc(activeU.title)}</a>
         </div>
-      ` : ''}
+      `}
 
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-        ${prevU ? `<a class="btn btn-ghost sm" href="${unitUrl(prevU)}">← Önceki Bölüm: ${esc(prevU.title)}</a>` : '<span></span>'}
-        <a class="btn btn-ghost sm" href="#/learn">🗺️ Öğrenme Haritası (${doneInLevel}/${levelUnits.length})</a>
-        ${nextU ? `<a class="btn btn-ghost sm" href="${unitUrl(nextU)}">Sonraki Bölüm: ${esc(nextU.title)} →</a>` : '<span></span>'}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+        ${prevU ? `<a class="btn btn-ghost sm" href="${unitUrl(prevU)}">← ${esc(prevU.title)}</a>` : '<span></span>'}
+        <a class="btn btn-ghost sm" href="#/learn">🗺️ Harita</a>
+        ${nextU ? `<a class="btn btn-ghost sm" href="${unitUrl(nextU)}">${esc(nextU.title)} →</a>` : '<span></span>'}
       </div>
     </div>`;
 }
@@ -2523,23 +2518,23 @@ function unitModal(u) {
   const doneInLevel = levelUnits.filter(x => unitStats(x.id).done).length;
   const levelPct = Math.round((doneInLevel / levelUnits.length) * 100);
 
-  // Chapter status calculation
+  // Bölüm durumu (yalnızca Türkçe)
   const isCurrent = u.index === state.unlockedUpTo;
   let status = 'locked';
-  let statusDisplay = 'Locked';
+  let statusDisplay = 'Kilitli';
   if (s.done) {
     status = 'completed';
-    statusDisplay = 'Completed';
+    statusDisplay = 'Tamamlandı';
   } else if (unlocked) {
     if (s.attempts > 0) {
       status = 'in-progress';
-      statusDisplay = 'In-Progress';
+      statusDisplay = 'Devam Ediyor';
     } else if (isCurrent) {
       status = 'current';
-      statusDisplay = 'Current';
+      statusDisplay = 'Sıradaki';
     } else {
       status = 'in-progress';
-      statusDisplay = 'In-Progress';
+      statusDisplay = 'Devam Ediyor';
     }
   }
   u.status = status;
@@ -2552,7 +2547,7 @@ function unitModal(u) {
         <div class="modal-emoji">${u.emoji}</div>
         <div style="flex:1;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-            <div class="muted small" style="font-weight:700;">Bölüm ${chapterNum} / ${levelUnits.length} · ${u.level} Müfredatı</div>
+            <div class="muted small" style="font-weight:700;">Bölüm ${chapterNum} / ${levelUnits.length} · ${u.level}</div>
             <span class="badge chapter-status-badge chapter-status-label status-${status}" id="chapterStatusBadge" data-status="${status}" style="font-weight:800;padding:4px 10px;border-radius:99px;">
               ${statusDisplay}
             </span>
@@ -2562,32 +2557,20 @@ function unitModal(u) {
         </div>
       </div>
 
-      <div class="modal-stats">
-        <div><b>%${s.best}</b><span>en iyi</span></div>
-        <div><b>${s.attempts}</b><span>deneme</span></div>
-        <div id="modalStatusCol">
-          <b class="chapter-status-label status-${status}" id="chapterStatusLabel" data-status="${status}">${statusDisplay}</b>
-          <span>durum (status)</span>
-        </div>
-      </div>
-
       <div class="chapter-progress-box" style="background:var(--card-hover);padding:10px 12px;border-radius:10px;margin:10px 0;border:1px solid var(--border);">
-        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.85rem;margin-bottom:4px;flex-wrap:wrap;gap:4px;">
-          <span>📚 <b>Bölüm İlerlemesi &amp; Durumu:</b></span>
-          <span class="badge chapter-status-label status-${status}" id="chapterModalStatusPill" data-status="${status}">
-            <b>${statusDisplay}</b> (%${u.progress})
-          </span>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.88rem;margin-bottom:4px;">
+          <span><b>${u.level} İlerlemesi:</b> ${doneInLevel} / ${levelUnits.length} Bölüm</span>
+          <b>%${levelPct}</b>
         </div>
         <div class="progress"><div class="bar rainbow" style="width:${levelPct}%;"></div></div>
-        <div class="muted small" style="margin-top:4px;">Seviye İlerlemesi: ${doneInLevel} / ${levelUnits.length} Bölüm (%${levelPct})</div>
       </div>
 
       ${unlocked ? `
         <div class="modal-actions">
-          ${u.type === 'vocab' ? `<a class="btn btn-secondary" href="#/cards/${u.id}">${icon('cards', '', 16)} Kelime Kartları</a>` : `<a class="btn btn-secondary" href="#/grammar/${u.id}">📖 Konu Anlatımı</a>`}
           <a class="btn btn-big btn-primary" href="#/lesson/${u.id}">▶ ${s.attempts ? 'Tekrar Çalış' : 'Derse Başla'}</a>
+          ${u.type === 'vocab' ? `<a class="btn btn-secondary" href="#/cards/${u.id}">${icon('cards', '', 16)} Kelime Kartları</a>` : `<a class="btn btn-secondary" href="#/grammar/${u.id}">📖 Konu Anlatımı</a>`}
         </div>` : `
-        <p class="muted center">Bu ünite henüz kilitli (Status: ${statusDisplay}) 🔒 Önceki üniteleri tamamlayarak sırayla ilerle!</p>
+        <p class="muted center">Bu ünite henüz kilitli 🔒 Önceki üniteleri tamamlayarak sırayla ilerle!</p>
         <div class="modal-actions" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           ${u.type === 'vocab' ? `<a class="btn btn-secondary" href="#/cards/${u.id}">${icon('cards', '', 16)} Kartlara göz at</a>` : `<a class="btn btn-secondary" href="#/grammar/${u.id}">📖 Konuya göz at</a>`}
         </div>`}

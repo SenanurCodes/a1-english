@@ -1989,6 +1989,41 @@ test('45. Boss ve Seviye testinde yazma sorusundaki #hintBtn ve maskottaki #shim
 });
 
 /* ============================================================
+   46. Mobil <=480px kompakt stiller, ünite sayfası Türkçeleştirme ve telaffuzda ❌/✅ simge koruması
+   ============================================================ */
+test('46. Mobil <=480px kompakt kurallar (>=14px yazı, >=48px dokunma), ünite sayfası Türkçe/sade ve telaffuzda ❌ yerine 🙅', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  const m = css.match(/@media\s*\(max-width:\s*480px\)\s*\{([\s\S]*)\}\s*$/);
+  ok(Boolean(m), 'css/style.css içinde @media (max-width: 480px) bloğu bulunmalı');
+  ok(m[1].includes('min-height: 48px'), 'Mobil dokunma alanları en az 48px olmalı');
+  ok(m[1].includes('font-size: 14px'), 'Mobil gövde yazısı en az 14px olmalı');
+  ok(m[1].includes('flex-wrap: nowrap'), 'Mobil ipucu çubuğu tek satır olmalı');
+
+  const { window, run } = createEnv();
+  run(`
+    state.onboarded = true;
+    state.name = 'UniteTest';
+    window.__patilingoAppStarted = true;
+  `);
+  window.location.hash = '#/grammar/tobe';
+  window.router();
+  const card = window.document.getElementById('chapterProgressionCard');
+  ok(Boolean(card), 'Ünite ilerleme kartı render olmalı');
+  ok(!/Chapter Progression|\bStatus\b|\bCurrent\b|\bLocked\b|\bCompleted\b|In-Progress/.test(card.textContent), 'Ünite sayfasında İngilizce durum/ilerleme etiketi kalmamalı: ' + card.textContent);
+  ok(Boolean(window.document.getElementById('unitStartLessonBtn')), 'Ünite sayfasında Derse Başla düğmesi bulunmalı');
+  eq(card.querySelectorAll('.progress').length, 1, 'İlerleme çubuğu ünite kartında yalnızca bir kez gösterilmeli');
+
+  // Telaffuz sorusunda ❌ (no) yerine 🙅 gösterilmeli, data.js değişmemeli
+  eq(run('WORD_BY_KEY["greetings:no"].emoji'), '❌', 'data.js ders içeriğine dokunulmamış olmalı');
+  run(`
+    const w = WORD_BY_KEY['greetings:no'];
+    runLesson({ title: 'Selamlaşma', questions: [qSpeak(w)] });
+  `);
+  const speakEmoji = window.document.querySelector('#qarea .q-emoji')?.textContent || '';
+  eq(speakEmoji, '🙅', 'Telaffuz sorusunda ❌ yerine 🙅 gösterilmeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

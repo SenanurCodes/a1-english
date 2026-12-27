@@ -423,12 +423,12 @@ function runLesson({ title, questions, color = '#5C7CFA', exitTo = '#/home', onF
       <div class="lesson-title">${esc(title)}</div>
       ${bossGate ? `<div id="bossGateHudWrap">${renderBossHudHtml()}</div>` : ''}
       ${!isExam ? `
-      <div class="lesson-squirrel-bar" id="lessonSquirrelHelper" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:12px;border-radius:12px;background:color-mix(in srgb, var(--primary, #4F46E5) 8%, var(--card-bg, #fff));border:1px dashed var(--border, #e2e8f0);flex-wrap:wrap;">
-        <div style="display:flex;align-items:center;gap:8px;font-size:0.86rem;">
-          <span style="font-size:1.25rem;">${esc(activeMascot.icon || '🐾')}</span>
-          <span><b>${esc(activeMascot.name || 'Yoldaş')}:</b> Takıldığın yerde sana ipucu verebilirim!</span>
+      <div class="lesson-squirrel-bar" id="lessonSquirrelHelper" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:12px;border-radius:12px;background:color-mix(in srgb, var(--primary, #4F46E5) 8%, var(--card-bg, #fff));border:1px dashed var(--border, #e2e8f0);flex-wrap:nowrap;">
+        <div style="display:flex;align-items:center;gap:8px;font-size:0.88rem;min-width:0;">
+          <span style="font-size:1.15rem;flex-shrink:0;">${esc(activeMascot.icon || '🐾')}</span>
+          <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>${esc(activeMascot.name || 'Yoldaş')}:</b> İpucu ister misin?</span>
         </div>
-        <button type="button" class="btn btn-ghost sm" id="lessonSquirrelBtn" aria-label="${esc(activeMascot.name || 'Yoldaş')}'tan soru ipucu al" style="font-weight:800;">💡 ${esc(activeMascot.name || 'Yoldaş')}'tan İpucu Al</button>
+        <button type="button" class="btn btn-ghost sm" id="lessonSquirrelBtn" aria-label="${esc(activeMascot.name || 'Yoldaş')}'tan soru ipucu al" style="font-weight:800;white-space:nowrap;flex-shrink:0;">💡 İpucu Al</button>
       </div>
       <div id="lessonSquirrelClueBox" style="display:none;padding:10px 14px;margin-bottom:14px;border-radius:12px;background:color-mix(in srgb, #F59E0B 12%, var(--card-bg, #fff));border:1px solid rgba(245, 158, 11, 0.35);font-size:0.88rem;line-height:1.45;"></div>
       ` : ''}
@@ -795,10 +795,12 @@ const RENDERERS = {
   },
 
   speak(q, area, done) {
+    const SPEAK_SAFE_EMOJI = { '❌': '🙅', '✅': '👍', '✖️': '🙅', '✔️': '👍', '❎': '🙅', '🚫': '🙅' };
+    const safeEmoji = q.emoji ? (SPEAK_SAFE_EMOJI[q.emoji] || q.emoji) : '';
     area.innerHTML = `
       <div class="speak-hero-container">
         <div class="q-head">
-          ${q.emoji ? `<div class="q-emoji">${q.emoji}</div>` : ''}
+          ${safeEmoji ? `<div class="q-emoji">${safeEmoji}</div>` : ''}
           <div class="q-prompt">Telaffuz Pratiği 🎙️</div>
         </div>
 
