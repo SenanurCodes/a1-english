@@ -1551,6 +1551,22 @@ test('35. Madde 3: Canlı Lig misafir ve yerel (email) hesaba kapalı olup "Giri
 });
 
 /* ============================================================
+   36. Madde 4: Maskot 360px ekranda kaydırma sırasında da içeriği örtmemeli, küçük kenar düğmesine dönüşmeli
+   ============================================================ */
+test('36. Madde 4: 360px (<=420px) mobilde maskot sağ kenara sabit küçük düğmeye dönüşmeli ve kaydırmada kenara çekilmeli', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  const m = css.match(/@media\s*\(max-width:\s*420px\)\s*\{([\s\S]*)\}\s*$/);
+  ok(Boolean(m), 'css/style.css içinde @media (max-width: 420px) bloğu bulunmalı');
+  const mobileBlock = m[1];
+  ok(/left:\s*auto\s*!important/.test(mobileBlock), '360px mobilde .shimeji-pet serbest gezmemeli, left: auto !important ile kenara sabitlenmeli');
+  ok(/right:\s*0/.test(mobileBlock), '360px mobilde .shimeji-pet sağ kenara (right: 0) kenar düğmesi olarak yaslanmalı');
+  const wMatch = mobileBlock.match(/width:\s*(\d+)px/);
+  ok(wMatch && Number(wMatch[1]) <= 38, '360px mobilde maskot kenar düğmesi genişliği <=38px olmalı');
+  ok(mobileBlock.includes('.shimeji-pet.is-scrolling'), 'Kaydırma sırasında içeriği örtmemesi için .shimeji-pet.is-scrolling kuralı olmalı');
+  ok(mobileBlock.includes('.shimeji-legend-badge'), 'Dar mobilde etiket metninin içeriğe taşmaması için .shimeji-legend-badge gizlenmeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {

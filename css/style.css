@@ -4598,7 +4598,7 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
   font-weight: 800;
 }
 
-/* D4: 360px / <=420px dar ekranlarda maskot alt menünün üstünde dursun ve içeriğin üzerine binmesin */
+/* D4: 360px / <=420px dar ekranlarda maskot sağ kenara sabit küçük düğmeye dönüşsün ve kaydırmada içeriği örtmesin */
 @media (max-width: 420px) {
   #view,
   .page,
@@ -4606,8 +4606,31 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
     padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 136px) !important;
   }
   .shimeji-pet {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 84px) !important;
-    width: 42px !important;
-    height: 42px !important;
+    left: auto !important;
+    right: 0 !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 78px) !important;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 3px !important;
+    border-radius: 12px 0 0 12px !important;
+    background: var(--card, rgba(255, 255, 255, 0.94)) !important;
+    border: 1px solid var(--line, rgba(148, 163, 184, 0.35)) !important;
+    border-right: none !important;
+    box-shadow: -2px 4px 12px rgba(15, 23, 42, 0.14) !important;
+    transition: transform 0.2s ease, opacity 0.2s ease !important;
+  }
+  .shimeji-pet.is-scrolling {
+    transform: translateX(14px) !important;
+    opacity: 0.35 !important;
+    pointer-events: none !important;
+  }
+  .shimeji-pet .shimeji-legend-badge,
+  .shimeji-pet .shimeji-hide-btn {
+    display: none !important;
+  }
+  .shimeji-pet .shimeji-bubble {
+    right: 8px !important;
+    left: auto !important;
+    max-width: calc(100vw - 24px) !important;
   }
 }

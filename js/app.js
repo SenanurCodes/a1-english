@@ -4288,6 +4288,21 @@ function initShimejiCompanion() {
   `;
 
   const petEl = $('#shimejiPet');
+  // Dar mobil ekranlarda (<=420px) kaydırma sırasında maskot kenar düğmesini içeriği örtmeyecek biçimde kenara çek
+  if (petEl && !window.__shimejiScrollBound) {
+    window.__shimejiScrollBound = true;
+    let scrollHideTimer = null;
+    window.addEventListener('scroll', () => {
+      const el = $('#shimejiPet');
+      if (!el || (window.innerWidth || 800) > 420) return;
+      el.classList.add('is-scrolling');
+      clearTimeout(scrollHideTimer);
+      scrollHideTimer = setTimeout(() => {
+        const cur = $('#shimejiPet');
+        if (cur) cur.classList.remove('is-scrolling');
+      }, 280);
+    }, { passive: true });
+  }
   const dropCloseEl = $('#shimejiDropClose');
   let isOverDropClose = false;
   const emoteEl = $('#shimejiEmoteFx');
