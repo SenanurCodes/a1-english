@@ -1478,7 +1478,18 @@ function getLeagueSyncStatus() {
   return leagueSyncStatus;
 }
 
+function isFirebaseAuthenticated() {
+  const auth = state && state.auth;
+  if (!auth || auth.isGuest || !auth.user || !auth.user.uid) return false;
+  const prov = String(auth.provider || '').toLowerCase();
+  if (!prov || prov === 'guest' || prov === 'email') return false;
+  return true;
+}
+
 async function createCloudLeague() {
+  if (!isFirebaseAuthenticated()) {
+    throw new Error('Canlı Lig kurmak için Firebase hesabıyla giriş yapmalısın.');
+  }
   const me = normalizeLeagueMember(myLeagueProfile(), true);
   const db = getFirebaseDatabase();
   if (!db) {
@@ -1502,6 +1513,9 @@ async function createCloudLeague() {
 async function joinCloudLeague(roomId) {
   const id = (roomId || '').trim();
   if (!isValidLeagueRoomId(id)) throw new Error('Geçersiz lig kodu. Sadece harf, rakam, "_" ve "-" içerebilir.');
+  if (!isFirebaseAuthenticated()) {
+    throw new Error('Canlı Lige katılmak için Firebase hesabıyla giriş yapmalısın.');
+  }
   const me = normalizeLeagueMember(myLeagueProfile(), true);
   const db = getFirebaseDatabase();
 
@@ -1527,6 +1541,7 @@ let syncRetryCount = 0;
 
 async function syncCloudLeague() {
   if (!isValidLeagueRoomId(state.leagueRoomId)) return null;
+  if (!isFirebaseAuthenticated()) return getLeaderboardList();
   if (isSyncInProgress) {
     pendingSyncAgain = true;
     return getLeaderboardList();

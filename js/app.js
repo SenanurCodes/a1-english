@@ -1724,7 +1724,8 @@ function screenLeaderboard() {
 function renderLeaderboardView() {
   const list = getLeaderboardList();
   const myRank = list.findIndex(u => u.isMe) + 1;
-  const isCloud = !!state.leagueRoomId;
+  const canUseLiveLeague = typeof isFirebaseAuthenticated === 'function' ? isFirebaseAuthenticated() : false;
+  const isCloud = canUseLiveLeague && !!state.leagueRoomId;
   const syncStat = typeof getLeagueSyncStatus === 'function' ? getLeagueSyncStatus() : { status: navigator.onLine ? 'synced' : 'offline', text: navigator.onLine ? '🟢 Skorlar Güncel' : '📡 Çevrimdışı' };
   const myCode = generateShareCode();
   const inviteLink = isCloud ? `${location.origin}${location.pathname}#/leaderboard?room=${state.leagueRoomId}` : '';
@@ -1753,7 +1754,16 @@ function renderLeaderboardView() {
       </div>
 
       <!-- Canlı Lig Durumu veya Oluşturma Kartı -->
-      ${isCloud ? `
+      ${!canUseLiveLeague ? `
+        <div class="card live-promo-card">
+          <span class="badge-live">🔒 ÜYELERE ÖZEL · CANLI LİG</span>
+          <h3 style="margin:8px 0 6px;">Canlı Lig için Giriş Yap</h3>
+          <p class="muted small" style="margin:0 0 14px;">Canlı Lig yalnızca bulut (Firebase) hesabıyla giriş yapmış üyelere açıktır. Misafir veya yerel hesapla çalışırken aşağıdaki çevrimdışı kod paylaşımını kullanabilir ya da giriş yapıp canlı lige katılabilirsin.</p>
+          <div class="row-gap">
+            <button class="btn btn-primary" id="leagueLoginBtn">🔐 Giriş Yap</button>
+          </div>
+        </div>
+      ` : isCloud ? `
         <div class="card cloud-league-card">
           <div class="cl-head">
             <div class="cl-icon">🟢</div>
@@ -1839,6 +1849,12 @@ function renderLeaderboardView() {
         </details>
       </div>
     </div>`;
+
+  if ($('#leagueLoginBtn')) {
+    $('#leagueLoginBtn').onclick = () => {
+      if (typeof openAuthModal === 'function') openAuthModal();
+    };
+  }
 
   if ($('#copyInviteBtn')) {
     $('#copyInviteBtn').onclick = () => {

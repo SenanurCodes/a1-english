@@ -1512,6 +1512,45 @@ test('34. Madde 2: Hesap silme authUid-siz veya var olmayan lig üyeliğinde str
 });
 
 /* ============================================================
+   35. Madde 3: Canlı Lig yalnızca Firebase ile giriş yapmış üyelere açık olmalı; misafir ve yerel hesaba "Giriş Yap" gösterilmeli
+   ============================================================ */
+test('35. Madde 3: Canlı Lig misafir ve yerel (email) hesaba kapalı olup "Giriş Yap" göstermeli, sadece Firebase üyesine açık olmalı', async () => {
+  const { window, run, runAsync } = createEnv();
+  run('state.onboarded = true; state.name = "MisafirTest"; window.__patilingoAppStarted = true;');
+
+  // 1. Misafir -> #/leaderboard
+  window.location.hash = '#/leaderboard';
+  window.router();
+  eq(Boolean(window.document.getElementById('createLeagueBtn')), false, 'Misafirde Yeni Canlı Lig Kur butonu görünmemeli');
+  eq(Boolean(window.document.getElementById('showJoinModalBtn')), false, 'Misafirde Bir Lige Katıl butonu görünmemeli');
+  const guestLoginBtn = window.document.getElementById('leagueLoginBtn');
+  ok(Boolean(guestLoginBtn), 'Misafirde Canlı Lig kartında #leagueLoginBtn bulunmalı');
+  ok(/Giriş Yap/i.test(guestLoginBtn.textContent), 'Misafirde buton metni "Giriş Yap" içermeli');
+
+  let guestCreateErr = '';
+  try { await runAsync('createCloudLeague()'); } catch (e) { guestCreateErr = e.message; }
+  ok(/Giriş yap|Firebase/i.test(guestCreateErr), 'Misafir createCloudLeague çağrısında giriş hatası almalı');
+
+  // 2. Yerel hesap (provider: 'email') -> #/leaderboard
+  run(`store.setAuth({ uid: 'local_1', email: 'yerel@test.com', displayName: 'Yerel' }, false, 'email');`);
+  window.router();
+  eq(Boolean(window.document.getElementById('createLeagueBtn')), false, 'Yerel hesapta Yeni Canlı Lig Kur butonu görünmemeli');
+  ok(Boolean(window.document.getElementById('leagueLoginBtn')), 'Yerel hesapta Canlı Lig kartında #leagueLoginBtn bulunmalı');
+
+  let localJoinErr = '';
+  try { await runAsync('joinCloudLeague("ROOM_VALID1")'); } catch (e) { localJoinErr = e.message; }
+  ok(/Giriş yap|Firebase/i.test(localJoinErr), 'Yerel hesap joinCloudLeague çağrısında giriş hatası almalı');
+
+  // 3. Firebase ile giriş yapmış üye (provider: 'firebase') -> #/leaderboard
+  run(`store.setAuth({ uid: 'fb_uid_1', email: 'fb@test.com', displayName: 'BulutÜye' }, false, 'firebase'); state.onboarded = true; saveState();`);
+  window.location.hash = '#/leaderboard';
+  window.router();
+  eq(Boolean(window.document.getElementById('createLeagueBtn')), true, 'Firebase üyesinde Yeni Canlı Lig Kur butonu görünmeli');
+  eq(Boolean(window.document.getElementById('showJoinModalBtn')), true, 'Firebase üyesinde Bir Lige Katıl butonu görünmeli');
+  eq(Boolean(window.document.getElementById('leagueLoginBtn')), false, 'Firebase üyesinde giriş kilidi görünmemeli');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
