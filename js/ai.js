@@ -118,7 +118,6 @@ function openProUpgradeModal(reasonText = '') {
       <ul class="pro-feature-list">
         <li><span>🤖</span> <span><b>Sınırsız AI Öğretmen &amp; Rol Yapma:</b> Günlük ${quota.limit} mesaj sınırı olmadan 7/24 sohbet ve gerçek hayat diyalogları</span></li>
         <li><span>🎯</span> <span><b>Hatalardan Özel AI Ders &amp; Analiz:</b> Yanlış yaptığın kelimelerden anında kişiye özel test üretimi</span></li>
-        <li><span>🧊</span> <span><b>Seri Koruma (Streak Freeze):</b> Gün kaçırsan bile öğrenme serin sıfırlanmaz</span></li>
         <li><span>📱</span> <span><b>Akıllı Widget &amp; C1–C2 Erken Erişim:</b> Zorlandığın kelimelere odaklı ana ekran kartı + ileri seviyelere ilk erişim</span></li>
       </ul>
 

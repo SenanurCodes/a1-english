@@ -1714,6 +1714,16 @@ test('38. Madde 1: Soru ekranı ve geri bildirimde privacy.html e-postasına ki�
 });
 
 /* ============================================================
+   39. Madde 2: Çalışmayan Seri Koruma / Streak Freeze vaatleri kaldırılmış olmalı
+   ============================================================ */
+test('39. Madde 2: Uygulama metinlerinde çalışmayan Seri Koruma / Streak Freeze vaadi bulunmamalı', () => {
+  for (const rel of ['js/ai.js', 'js/app.js', 'index.html']) {
+    const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    ok(!/Seri Koruma|Streak Freeze/i.test(src), rel + ' içinde çalışmayan Seri Koruma / Streak Freeze metni kalmamalı');
+  }
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
