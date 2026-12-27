@@ -4620,29 +4620,42 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
     box-shadow: -2px 4px 12px rgba(15, 23, 42, 0.14) !important;
     transition: transform 0.2s ease, opacity 0.2s ease !important;
   }
-  .shimeji-pet .shimeji-sprite-wrap {
+  .shimeji-pet .shimeji-sprite-wrap,
+  .shimeji-pet[class*="face-"] .shimeji-sprite-wrap,
+  .shimeji-pet[class*="state-"] .shimeji-sprite-wrap {
     width: 100% !important;
     height: 100% !important;
     overflow: hidden !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
   }
   .shimeji-pet #shimejiSpriteInner {
     width: 100% !important;
     height: 100% !important;
     transform: none !important;
+    animation: none !important;
+    transition: none !important;
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
   }
-  .shimeji-pet .shimeji-sprite-wrap svg {
-    width: 100% !important;
-    height: 100% !important;
+  .shimeji-pet .shimeji-sprite-wrap svg,
+  .shimeji-pet[class*="state-"] .shimeji-sprite-wrap svg,
+  .shimeji-pet .shimeji-sprite-wrap svg * {
+    animation: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .shimeji-pet .shimeji-sprite-wrap svg,
+  .shimeji-pet[class*="state-"] .shimeji-sprite-wrap svg {
+    width: 28px !important;
+    height: 28px !important;
     max-width: 100% !important;
     max-height: 100% !important;
-    transform: none !important;
-    animation: none !important;
     display: block !important;
     overflow: hidden !important;
   }
@@ -4850,5 +4863,60 @@ b.chapter-status-label.status-locked { color: var(--muted, #868e96) !important; 
   .chapter-progression-card {
     padding: 10px 12px !important;
     margin-bottom: 10px !important;
+  }
+  .hint-box {
+    padding: 8px 10px !important;
+    font-size: 14px !important;
+  }
+
+  /* 360px üst sayaçlar: simge ve rakam yan yana, tek satır */
+  .mobile-header {
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px !important;
+    gap: 6px !important;
+  }
+  .mh-brand {
+    gap: 5px !important;
+    flex-shrink: 0 !important;
+  }
+  .mh-title {
+    font-size: 1.05rem !important;
+  }
+  .mh-stats {
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .mh-badge {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-wrap: nowrap !important;
+    white-space: nowrap !important;
+    gap: 3px !important;
+    padding: 4px 8px !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+    border-radius: 999px !important;
+  }
+
+  /* 360px alt menü: "Ana Sayfa" kesilmeden tam görünsün */
+  .mobile-nav {
+    padding: 4px 2px calc(4px + env(safe-area-inset-bottom, 6px)) !important;
+  }
+  .mobile-nav .nav-link {
+    padding: 6px 1px !important;
+    max-width: none !important;
+    font-size: 11px !important;
+    letter-spacing: -0.02em !important;
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+  .mobile-nav .nav-link span {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    max-width: none !important;
   }
 }

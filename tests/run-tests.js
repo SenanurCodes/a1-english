@@ -2024,6 +2024,16 @@ test('46. Mobil <=480px kompakt kurallar (>=14px yazı, >=48px dokunma), ünite 
 });
 
 /* ============================================================
+   47. 360px görsel düzeltmeler: üst sayaçlar yan yana, alt menüde Ana Sayfa kesilmez, maskot düğmesi animasyonda bozulmaz
+   ============================================================ */
+test('47. 360px CSS kuralları: .mh-badge tek satır yan yana, .mobile-nav kesilmesiz ve .shimeji-pet animasyonları kilitli', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'css/style.css'), 'utf8');
+  ok(css.includes('.mh-badge') && css.includes('flex-direction: row !important') && css.includes('white-space: nowrap !important'), 'Üst sayaçlarda simge ve rakam yan yana (row + nowrap) olmalı');
+  ok(css.includes('.mobile-nav .nav-link') && css.includes('text-overflow: clip !important'), 'Alt menüde Ana Sayfa kesilmemeli');
+  ok(css.includes('.shimeji-pet[class*="state-"] .shimeji-sprite-wrap svg'), 'Maskot düğmesinde state-* animasyonları mobil kenar düğmesini bozmamalı');
+});
+
+/* ============================================================
    Test Çalıştırıcı (Runner)
    ============================================================ */
 (async () => {
